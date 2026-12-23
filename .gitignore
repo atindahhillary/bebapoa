@@ -4,3 +4,6 @@ ios/
 .vercel/
 .env*
 *.apk
+
+.vercel
+.env*

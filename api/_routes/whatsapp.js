@@ -12,7 +12,7 @@ export function GET(req) {
 
 function validSignature(raw, header) {
   const secret = process.env.WHATSAPP_APP_SECRET;
-  if (!secret) return true; // shortcut: set WHATSAPP_APP_SECRET in production so forged webhooks are rejected
+  if (!secret) return false; // fail closed: set WHATSAPP_APP_SECRET (Meta app secret) to enable the webhook
   const expected = Buffer.from('sha256=' + createHmac('sha256', secret).update(raw).digest('hex'));
   const got = Buffer.from(header || '');
   return got.length === expected.length && timingSafeEqual(got, expected);
