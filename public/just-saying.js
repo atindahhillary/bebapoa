@@ -1,4 +1,4 @@
-// "Just Saying…" — Zawadi walks a customer through BebaPoa, scene by scene.
+// "Your City Plug" — Zawadi walks a customer through BebaPoa, scene by scene.
 import { HUBS, quote, kes } from './core.js';
 
 const $ = s => document.querySelector(s);
@@ -14,7 +14,7 @@ const roads = `<svg viewBox="0 0 228 250" aria-hidden="true"><g stroke="#fff" st
 
 const SCENES = [
   { label: 'Errands, the hard way', dur: 7, wave: true,
-    say: 'Just saying… in Nairobi, one errand can mean <em>five shops, five fares</em> and a whole lost day. <em>Wacha nikupeleke na mtaratara.</em>',
+    say: 'Hey, I’m Zawadi, your city plug. In Nairobi, one errand can mean <em>five shops, five fares</em> and a whole lost day. <em>Wacha nikupeleke na mtaratara.</em>',
     screen: `<div class="scr splash"><img src="/icon.svg" alt=""><b>beba<span>poa</span></b><p class="pop" ${d(.6)}>Shop many shops.<br>Collect at one spot.</p><p class="punch pop" ${d(2.2)}>Wacha nikupeleke<br>na mtaratara 😉</p></div>` },
   { label: '1 · Sign in', dur: 7,
     say: 'First, open BebaPoa and sign in with just your <em>name and M-Pesa number</em>. No long forms.',
@@ -85,7 +85,7 @@ const SCENES = [
       <div class="done pop" ${d(2.2)}><div class="big">🎉</div><p class="s-h">Order collected!</p><p class="s-m">3 shops · 1 runner · 1 hub</p><div class="s-btn">Rate your errand ⭐⭐⭐⭐⭐</div></div>
       ${['🎊', '✨', '🛍️', '🎉', '⭐', '🎊', '✨'].map((c, i) => `<span class="confetti" style="left:${20 + i * 32}px;--d:${2.3 + i * .15}s">${c}</span>`).join('')}</div>` },
   { label: 'BebaPoa', dur: 8, wave: true,
-    say: 'Many shops. One runner. One spot. <em>BebaPoa</em>… just saying. 😉',
+    say: 'Many shops. One runner. One spot. <em>BebaPoa</em>, your city plug. 😉',
     screen: `<div class="scr splash"><img src="/icon.svg" alt=""><b>beba<span>poa</span></b><p>Shop many shops.<br>Collect at one spot.</p>
       <a class="s-btn coral pop" ${d(1)} href="/#shop" style="text-decoration:none;width:80%">Start shopping</a>
       <a class="s-btn pop" ${d(1.3)} href="/#whatsapp" style="text-decoration:none;width:80%;background:#25D366;color:#06331b">💬 Order on WhatsApp</a></div>` },

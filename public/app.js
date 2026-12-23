@@ -1,5 +1,6 @@
 import { SECTORS, sectorShops, inSeason, APP, HUBS, SHOPS, RUNNERS, ITEMS, FEES, STATUS, quote, kes, mapLink, normPhone } from './core.js';
 import { HOOKS, greeting, season, STATUS_COPY, diyCost } from './copy.js';
+import { TIME_BUNDLES, SOS_BUNDLES, timeBundle, seasonBundles, priceBundle } from './bundles.js';
 
 const $ = s => document.querySelector(s);
 const main = $('#main');
@@ -93,9 +94,85 @@ function viewWelcome() {
   $('#skip').onclick = () => localStorage.setItem('bp-seen', '1');
 }
 
+// ---------- Landing ----------
+const img = k => `/img/${k}.jpg`;
+function bundleCard(b, big) {
+  const p = priceBundle(b);
+  return `<article class="bundle${big ? ' big' : ''}">
+    <img src="${img(b.img)}" alt="" loading="lazy" width="800" height="600">
+    <div class="bbody"><span class="btag">${b.tag}</span><h3>${b.name}</h3><p>${b.hook}</p>
+      <small>${p.count} items · ${p.shops} shop${p.shops > 1 ? 's' : ''} · 1 runner</small>
+      <div class="bfoot"><span><b>${kes(p.total)}</b><s>~${kes(p.diy)} DIY</s></span><button class="btn sun sm" data-bundle="${b.id}">Add bundle +</button></div></div></article>`;
+}
+const allBundles = () => [...TIME_BUNDLES, ...seasonBundles(), ...SOS_BUNDLES];
+function bindBundles(root) {
+  root.addEventListener('click', e => {
+    const btn = e.target.closest('[data-bundle]');
+    if (!btn) return;
+    const b = allBundles().find(x => x.id === btn.dataset.bundle);
+    priceBundle(b).lines.forEach(l => (cart[l.itemId] = Math.min(50, (cart[l.itemId] || 0) + l.qty)));
+    saveCart();
+    localStorage.setItem('bp-seen', '1');
+    toast(`${b.name} added ✓ — one runner collects it all`);
+    btn.textContent = 'Added ✓ View cart →'; btn.onclick = () => (location.hash = 'cart');
+  });
+}
+function viewHome() {
+  const now = timeBundle(), seasonal = seasonBundles();
+  const cats = SECTORS.filter(s => sectorShops(s.id).length);
+  main.innerHTML = `<div class="landing">
+  <section class="hero">
+    <div class="htext">
+      <span class="pill">🇰🇪 Nairobi’s multi-shop errand app</span>
+      <h1>Errands zimeisha.<br><mark>Many shops. One runner.</mark><br>One pickup.</h1>
+      <p>Marikiti, Luthuli, Gikomba, your chemist — all in one order. A runner does the town marathon; you collect at a hub near you. Lipa na M-Pesa once.</p>
+      <div class="hcta"><a class="btn sun" href="#shop" data-go>Anza kushop →</a><a class="btn ghost" href="/just-saying.html">▶ Your City Plug (60s)</a></div>
+      <ul class="trust"><li>⚡ Same-day runs</li><li>📍 ${HUBS.length} pickup hubs</li><li>💚 M-Pesa</li><li>💬 WhatsApp too</li></ul>
+    </div>
+    <div class="hart" aria-hidden="true">
+      <img class="hmain" src="${img('groceries')}" alt="" width="800" height="600">
+      <div class="float f1"><b>BP-4821</b><small>Runner ameshika road 🏍️</small></div>
+      <div class="float f2"><b>3 shops → 1 trip</b><small>Saved ~KES 900 💸</small></div>
+      <img class="hside" src="${img('hero')}" alt="" width="800" height="600">
+    </div>
+  </section>
+
+  <section><div class="sec"><h2>Unahitaji nini leo?</h2><a href="#shop" data-go>See all →</a></div>
+    <div class="cats">${cats.map(c => `<a class="cat" href="#shop/${c.id}" data-go><img src="${img(c.img)}" alt="" loading="lazy" width="800" height="600"><span>${c.emoji} ${c.name}</span></a>`).join('')}</div></section>
+
+  <section><div class="sec"><h2>Right now: ${now.tag}</h2></div>
+    <div class="bgrid lead">${bundleCard(now, true)}${seasonal.map(b => bundleCard(b)).join('')}</div></section>
+
+  <section class="sos"><div class="sec"><h2>🚨 SOS bundles</h2><small>When it can’t wait. Always on.</small></div>
+    <div class="bgrid">${SOS_BUNDLES.map(b => bundleCard(b)).join('')}</div></section>
+
+  <section><div class="sec"><h2>All-day bundles</h2></div>
+    <div class="bgrid">${TIME_BUNDLES.filter(b => b !== now).map(b => bundleCard(b)).join('')}</div></section>
+
+  <section class="how"><h2>How it works</h2>
+    <ol>
+      <li><b>Pick from many shops</b><small>Add items from any market, one basket.</small></li>
+      <li><b>Choose your hub</b><small>A pickup spot near you, with a real contact person.</small></li>
+      <li><b>Lipa na M-Pesa</b><small>Pay once. Sellers, runner and hub are covered.</small></li>
+      <li><b>Collect, done</b><small>Track the runner live. Pick up when it’s ready.</small></li>
+    </ol>
+    <a class="btn ghost" href="/just-saying.html">▶ Watch Your City Plug</a></section>
+
+  <section class="appband"><img src="/icon.svg" alt="" width="64" height="64"><div><h2>Beba BebaPoa kwa simu</h2><p>Get the app — Android APK, or add to your iPhone home screen.</p></div><a class="btn" href="#app">📲 Get the app</a></section>
+  <p class="credits">Photos: Unsplash (free licence). Prices are estimates; bundle totals include runner, service and hub fees. DIY = goods + your estimated fares and time.</p>
+  </div>`;
+  main.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => localStorage.setItem('bp-seen', '1')));
+  bindBundles(main);
+}
+
 // ---------- Home ----------
 let filter = { cat: 'All', q: '' };
-function viewShop() {
+const prodCard = i => `<article class="prod">
+      <div class="img" style="background:${i.shop.tint}" aria-hidden="true">${i.emoji}</div>
+      <h3>${i.name}</h3><span class="shopname">${i.shop.name} · ${i.shop.area}</span>${i.forWho ? `<span class="shopname">💝 For ${i.forWho}</span>` : ''}${i.contents ? `<span class="shopname">${i.contents.join(' · ')}</span>` : ''}${i.shop.months ? `<span class="tagx">🔥 ${i.shop.cat.replace(/ \(.*\)/, '')}</span>` : ''}
+      <div class="foot2"><span class="price">${kes(i.price)}</span>${qtyControl(i)}</div></article>`;
+function viewShop(cat) {
+  filter.cat = SECTORS.some(s => s.id === cat) ? cat : 'All'; // plain #shop always opens the category overview
   const u = user();
   const sz = season(), saved = +localStorage.getItem('bp-saved') || 0;
   main.innerHTML = `
@@ -104,7 +181,7 @@ function viewShop() {
     <div class="search"><input id="q" type="search" aria-label="Search items" placeholder="Unatafuta nini leo? Chargers, kitenge, tomatoes…" value="${esc(filter.q)}"></div>
     ${saved ? `<p class="save">💸 You’ve kept ~${kes(saved)} in your pocket with BebaPoa so far. Poa sana!</p>` : ''}
     <div class="promo"><div><small class="muted">${sz.tag} special</small><h2>${sz.hook}</h2><p>${sz.p}</p><a class="btn coral sm" href="#cart">Anza sasa →</a></div><div class="big" aria-hidden="true">🛍️</div></div>
-    <a class="howto" href="/just-saying.html"><span class="play" aria-hidden="true">▶</span><span><b>Just Saying… Wacha nikupeleke na mtaratara</b><small>Watch how BebaPoa works in 60 seconds</small></span></a>
+    <a class="howto" href="/just-saying.html"><span class="play" aria-hidden="true">▶</span><span><b>Your City Plug · Wacha nikupeleke na mtaratara</b><small>Watch how BebaPoa works in 60 seconds</small></span></a>
     <div class="chips" role="group" aria-label="Categories">${[{ id: 'All', emoji: '✨', name: 'All' }, ...SECTORS.filter(x => sectorShops(x.id).length)].map(c => `<button class="chip" aria-pressed="${c.id === filter.cat}" data-cat="${c.id}">${c.emoji} ${c.name}</button>`).join('')}</div>
     <div class="sec"><h2 id="sectitle"></h2><a href="#map">Hubs near you →</a></div>
     <section class="products" id="grid" aria-live="polite"></section>`;
@@ -112,12 +189,16 @@ function viewShop() {
     const q = filter.q.toLowerCase();
     const list = SHOPS.filter(s => inSeason(s) && (filter.cat === 'All' || s.sector === filter.cat)).flatMap(s => s.items.map(i => ({ ...i, shop: s })))
       .filter(i => !q || [i.name, i.shop.name, i.shop.cat, i.shop.area, i.forWho || ''].join(' ').toLowerCase().includes(q));
-    $('#sectitle').textContent = filter.cat === 'All' ? `Everything in Nairobi · ${list.length} items` : SECTORS.find(x => x.id === filter.cat).name;
-    $('#grid').innerHTML = list.map(i => `<article class="prod">
-      <div class="img" style="background:${i.shop.tint}" aria-hidden="true">${i.emoji}</div>
-      <h3>${i.name}</h3><span class="shopname">${i.shop.name} · ${i.shop.area}</span>${i.forWho ? `<span class="shopname">💝 For ${i.forWho}</span>` : ''}${i.contents ? `<span class="shopname">${i.contents.join(' · ')}</span>` : ''}${i.shop.months ? `<span class="tagx">🔥 ${i.shop.cat.replace(/ \(.*\)/, '')}</span>` : ''}
-      <div class="foot2"><span class="price">${kes(i.price)}</span>${qtyControl(i)}</div></article>`).join('') || '<p class="muted">Nothing matches that search yet.</p>';
+    const rows = filter.cat === 'All' && !q;
+    $('#sectitle').textContent = rows ? 'Shop by category' : filter.cat === 'All' ? `${list.length} results` : SECTORS.find(x => x.id === filter.cat).name + ` · ${list.length} items`;
+    $('#grid').className = rows ? 'rows' : 'products';
+    $('#grid').innerHTML = rows
+      ? SECTORS.map(s => [s, list.filter(i => i.shop.sector === s.id)]).filter(([, l]) => l.length).map(([s, l]) => `<section class="row">
+          <div class="sec"><h2>${s.emoji} ${s.name}</h2><button class="seeall" data-see="${s.id}">See all ${l.length} →</button></div>
+          <div class="hscroll">${l.slice(0, 10).map(prodCard).join('')}</div></section>`).join('')
+      : list.map(prodCard).join('') || '<p class="muted">Nothing matches that search yet.</p>';
   };
+  $('#grid').addEventListener('click', e => { const s = e.target.closest('[data-see]'); if (!s) return; filter.cat = s.dataset.see; main.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.cat === filter.cat)); render(); $('#sectitle').scrollIntoView({ block: 'start' }); });
   main.querySelector('.chips').onclick = e => { const c = e.target.closest('[data-cat]'); if (!c) return; filter.cat = c.dataset.cat; main.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); render(); };
   $('#q').oninput = e => { filter.q = e.target.value; render(); };
   bindQty($('#grid'));
@@ -155,8 +236,8 @@ function viewCart() {
     <aside class="card" style="position:sticky;top:80px"><h2>Order summary</h2><div id="sum"></div>
       <form id="co"><label>Your name<input name="name" required maxlength="60" autocomplete="name" value="${esc(u.name || '')}"></label>
         <label>M-Pesa / WhatsApp number<input name="phone" required inputmode="tel" autocomplete="tel" value="${esc(u.phone || '')}" placeholder="07XX XXX XXX"></label>
-        <button class="btn coral block" id="cta">Lipa na M-Pesa</button></form><p class="muted" style="font-size:.78rem;text-align:center">🔒 You only pay once — sellers, runner and hub are all covered.</p></aside></div>
-    <div class="paybar"><span><small id="pbsub"></small><b id="pbtotal"></b></span><button class="btn coral" id="pbgo">Lipa na M-Pesa →</button></div>`;
+        <button class="btn mpesa block" id="cta">Lipa na M-Pesa</button></form><p class="muted" style="font-size:.78rem;text-align:center">🔒 You only pay once — sellers, runner and hub are all covered.</p></aside></div>
+    <div class="paybar"><span><small id="pbsub"></small><b id="pbtotal"></b></span><button class="btn mpesa" id="pbgo">Lipa na M-Pesa →</button></div>`;
   // Phone: sticky total + pay. Submits if details are filled, else jumps to them.
   $('#pbgo').onclick = () => { const f = $('#co'); f.checkValidity() ? f.requestSubmit() : (f.scrollIntoView({ behavior: 'smooth', block: 'center' }), f.reportValidity()); };
   const m = drawMap($('#cmap'), { shops: [] });
@@ -383,12 +464,12 @@ function viewMore() {
 }
 
 // ---------- Router ----------
-const views = { more: viewMore, welcome: viewWelcome, cart: viewCart, shop: viewShop, track: viewTrack, map: viewMap, seller: viewSeller, runner: viewRunner, whatsapp: viewWhatsApp, business: viewBusiness, app: viewApp };
+const views = { home: viewHome, more: viewMore, welcome: viewWelcome, cart: viewCart, shop: viewShop, track: viewTrack, map: viewMap, seller: viewSeller, runner: viewRunner, whatsapp: viewWhatsApp, business: viewBusiness, app: viewApp };
 function route() {
   const [name, arg] = location.hash.slice(1).split('/');
   if (name === 'main') return main.focus();
   const first = !name && !user() && !localStorage.getItem("bp-seen");
-  const view = first ? viewWelcome : views[name] || viewShop;
+  const view = first ? viewHome : views[name] || viewShop;
   document.body.classList.toggle('hidebubble', ['cart', 'whatsapp', 'track'].includes(name));
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + (views[name] ? name : 'shop') ? 'page' : 'false'));
   Promise.resolve(view(arg && decodeURIComponent(arg))).catch(err => toast(err.message));

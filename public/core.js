@@ -31,18 +31,19 @@ export const SHOPS = [
   items: s.items.map(([name, price, emoji, forWho, contents], i) => ({ id: `${s.id}${i + 1}`, name, price, emoji, forWho, contents, shopId: s.id })) }));
 
 // Browse by sector, not by 49 shops.
+// Ordered by what people need first: daily food, health, dependants, running the home, staying connected, then wants.
 export const SECTORS = [
-  { id: 'seasonal', name: 'In season', emoji: '🔥' },
-  { id: 'gifts', name: 'Surprises & gifts', emoji: '🎁' },
-  { id: 'food', name: 'Food & groceries', emoji: '🥬' },
-  { id: 'tech', name: 'Phones & electronics', emoji: '🔌' },
-  { id: 'fashion', name: 'Fashion & fabrics', emoji: '👗' },
-  { id: 'beauty', name: 'Beauty & hair', emoji: '💄' },
-  { id: 'home', name: 'Home, hardware & gas', emoji: '🏠' },
-  { id: 'kids', name: 'Baby, school & books', emoji: '🎒' },
-  { id: 'office', name: 'Print & office', emoji: '🖨️' },
-  { id: 'health', name: 'Pharmacy (OTC)', emoji: '💊' },
-  { id: 'auto', name: 'Auto spares', emoji: '🚗' },
+  { id: 'food', name: 'Food & groceries', emoji: '🥬', img: 'groceries' },
+  { id: 'health', name: 'Pharmacy (OTC)', emoji: '💊', img: 'pharmacy' },
+  { id: 'kids', name: 'Baby, school & books', emoji: '🎒', img: 'baby' },
+  { id: 'home', name: 'Home, hardware & gas', emoji: '🏠', img: 'home' },
+  { id: 'tech', name: 'Phones & electronics', emoji: '🔌', img: 'phones' },
+  { id: 'seasonal', name: 'In season', emoji: '🔥', img: 'xmas' },
+  { id: 'fashion', name: 'Fashion & fabrics', emoji: '👗', img: 'fashion' },
+  { id: 'beauty', name: 'Beauty & hair', emoji: '💄', img: 'beauty' },
+  { id: 'gifts', name: 'Surprises & gifts', emoji: '🎁', img: 'gifts' },
+  { id: 'office', name: 'Print & office', emoji: '🖨️', img: 'office' },
+  { id: 'auto', name: 'Auto spares', emoji: '🚗', img: 'auto' },
 ];
 
 // Seasonal pop-ups show only in their months; everything else is always on.
