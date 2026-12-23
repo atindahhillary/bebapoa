@@ -1,0 +1,11 @@
+{
+  "name": "bebapoa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BebaPoa – multi-shop errands with one collection hub, on web, Android and WhatsApp",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}

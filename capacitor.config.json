@@ -1,0 +1,6 @@
+{
+  "appId": "ke.bebapoa.app",
+  "appName": "BebaPoa",
+  "webDir": "public",
+  "server": { "url": "https://bebapoa.vercel.app", "cleartext": false }
+}

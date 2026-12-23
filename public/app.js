@@ -1,0 +1,285 @@
+import { APP, HUBS, SHOPS, RUNNERS, ITEMS, FEES, STATUS, quote, kes, mapLink } from './core.js';
+
+const $ = s => document.querySelector(s);
+const main = $('#main');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const APK_URL = 'https://github.com/atindahhillary/bebapoa/releases/download/apk-latest/BebaPoa.apk';
+const WA_NUMBER = '254700000000'; // replace with the business WhatsApp number once Meta approves it
+const waLink = (num, text) => `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+const shopById = id => SHOPS.find(s => s.id === id);
+const hubById = id => HUBS.find(h => h.id === id);
+
+async function api(path, opts = {}) {
+  const r = await fetch('/api/' + path, { headers: { 'Content-Type': 'application/json' }, ...opts, body: opts.body && JSON.stringify(opts.body) });
+  const data = await r.json().catch(() => ({ error: 'Network error' }));
+  if (!r.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+function toast(msg) {
+  const b = $('#banner');
+  b.textContent = msg; b.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (b.hidden = true), 3500);
+}
+
+let map; // single Leaflet instance, recreated per view
+function drawMap(el, { shops = SHOPS, hubs = HUBS, route } = {}) {
+  if (map) map.remove();
+  map = L.map(el).setView([-1.2864, 36.8172], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+  const pin = (emoji, cls) => L.divIcon({ html: `<span class="pin ${cls}">${emoji}</span>`, className: '', iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -30] });
+  hubs.forEach(h => L.marker([h.lat, h.lng], { icon: pin('📍', 'hub'), title: h.name }).addTo(map).bindPopup(
+    `<b>${h.name}</b><br>👤 ${h.contact}<br>🕒 ${h.hours}<br><a href="tel:+${h.phone}">📞 Call</a> · <a target="_blank" rel="noopener" href="${waLink(h.phone, 'Hi, about my BebaPoa pickup')}">💬 WhatsApp</a> · <a target="_blank" rel="noopener" href="${mapLink(h)}">🧭 Directions</a>`));
+  shops.forEach(s => L.marker([s.lat, s.lng], { icon: pin('🏪', 'shop'), title: s.name }).addTo(map).bindPopup(`<b>${s.name}</b><br>${s.area}`));
+  const pts = [...shops, ...hubs].map(p => [p.lat, p.lng]);
+  if (route) L.polyline(route.map(p => [p.lat, p.lng]), { color: '#FF5A5F', weight: 4, dashArray: '8 6' }).addTo(map);
+  if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
+  return map;
+}
+
+// ---------- Customer: shop ----------
+const cart = JSON.parse(localStorage.getItem('bp-cart') || '{}');
+const saveCart = () => localStorage.setItem('bp-cart', JSON.stringify(cart));
+const cartLines = () => Object.entries(cart).filter(([, q]) => q > 0).map(([itemId, qty]) => ({ itemId, qty }));
+
+function viewShop() {
+  main.innerHTML = `
+    <section class="hero">
+      <h1>Errands across town? <span>Beba poa.</span></h1>
+      <p>Buy from River Road, Luthuli, Gikomba & Marikiti in <b>one order</b>. One runner collects it all. You pick up at <b>one hub</b> near you — or just order on WhatsApp.</p>
+      <div class="row"><a class="btn wa" href="#whatsapp">💬 Order on WhatsApp</a><a class="btn ghost" href="#map">🗺️ See collection hubs</a></div>
+    </section>
+    <div class="shop-layout">
+      <section aria-label="Shops" class="shops">${SHOPS.map(s => `
+        <article class="card shop">
+          <h2>🏪 ${s.name}</h2><p class="muted">${s.area}</p>
+          <ul>${s.items.map(i => `
+            <li><span>${i.name}<small>${kes(i.price)}</small></span>
+              <span class="qty"><button aria-label="Remove one ${i.name}" data-dec="${i.id}">−</button><output id="q-${i.id}">${cart[i.id] || 0}</output><button aria-label="Add one ${i.name}" data-inc="${i.id}">+</button></span></li>`).join('')}
+          </ul>
+        </article>`).join('')}
+      </section>
+      <aside class="card cart" aria-label="Your order">
+        <h2>🧺 Your order</h2>
+        <div id="cart-body"></div>
+        <form id="checkout">
+          <label>Collection hub<select name="hubId" required>${HUBS.map(h => `<option value="${h.id}">${h.name}</option>`).join('')}</select></label>
+          <label>Your name<input name="name" required maxlength="60" autocomplete="name"></label>
+          <label>M-Pesa / WhatsApp number<input name="phone" required inputmode="tel" placeholder="07XX XXX XXX" autocomplete="tel"></label>
+          <button class="btn" type="submit">Place order</button>
+        </form>
+        <div id="placed"></div>
+      </aside>
+    </div>`;
+  const renderCart = () => {
+    const lines = cartLines();
+    if (!lines.length) return ($('#cart-body').innerHTML = '<p class="muted">Tap + on any item. Mix as many shops as you like — you still pay for one runner trip.</p>');
+    const q = quote(lines);
+    $('#cart-body').innerHTML = `<ul class="lines">${lines.map(l => `<li>${l.qty} × ${ITEMS[l.itemId].name}<span>${kes(ITEMS[l.itemId].price * l.qty)}</span></li>`).join('')}</ul>
+      <dl class="totals"><dt>Goods (${q.shops} shop${q.shops > 1 ? 's' : ''})</dt><dd>${kes(q.goods)}</dd><dt>Service fee</dt><dd>${kes(q.serviceFee)}</dd>
+      <dt>Runner – one trip</dt><dd>${kes(q.runnerFee)}</dd><dt>Hub handling</dt><dd>${kes(q.hubFee)}</dd><dt class="big">Total</dt><dd class="big">${kes(q.total)}</dd></dl>
+      <p class="save">💡 Sending your own errand person to ${q.shops} shops ≈ ${kes(400 + 300 * q.shops)} in fare & time. You save ~${kes(Math.max(0, 400 + 300 * q.shops - q.runnerFee - q.serviceFee - q.hubFee))}.</p>`;
+  };
+  main.querySelector('.shops').addEventListener('click', e => {
+    const id = e.target.dataset.inc || e.target.dataset.dec;
+    if (!id) return;
+    cart[id] = Math.max(0, Math.min(50, (cart[id] || 0) + (e.target.dataset.inc ? 1 : -1)));
+    $('#q-' + id).textContent = cart[id];
+    saveCart(); renderCart();
+  });
+  $('#checkout').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try {
+      const o = await api('orders', { method: 'POST', body: { ...f, lines: cartLines() } });
+      Object.keys(cart).forEach(k => delete cart[k]); saveCart(); renderCart();
+      localStorage.setItem('bp-last', o.id);
+      $('#placed').innerHTML = `<div class="ok"><h3>🎉 Order ${o.id} placed</h3><p>Pay <b>${kes(o.quote.total)}</b> to M-Pesa Till <b>${APP.till}</b>, account <b>${o.id}</b>.</p>
+        <button class="btn" id="pay">I've paid (demo)</button> <a class="btn ghost" href="#track/${o.id}">Track</a></div>`;
+      $('#pay').onclick = async () => { try { await api('orders', { method: 'PATCH', body: { id: o.id, action: 'pay' } }); location.hash = 'track/' + o.id; } catch (err) { toast(err.message); } };
+      main.querySelectorAll('output').forEach(x => (x.textContent = 0));
+    } catch (err) { toast(err.message); }
+  });
+  renderCart();
+}
+
+// ---------- Customer: track ----------
+async function viewTrack(id = localStorage.getItem('bp-last') || '') {
+  main.innerHTML = `<section class="card narrow"><h1>📦 Track your order</h1>
+    <form id="tf" class="row"><input name="id" aria-label="Order ID" placeholder="BP-AB12C" value="${esc(id)}" required><button class="btn">Track</button></form><div id="tr"></div></section>`;
+  $('#tf').onsubmit = e => { e.preventDefault(); location.hash = 'track/' + new FormData(e.target).get('id').trim().toUpperCase(); };
+  if (!id) return;
+  try {
+    const o = await api('orders?id=' + encodeURIComponent(id));
+    const steps = Object.keys(STATUS), at = steps.indexOf(o.status), hub = hubById(o.hubId);
+    $('#tr').innerHTML = `<ol class="timeline">${steps.map((s, i) => `<li class="${i <= at ? 'done' : ''}">${STATUS[s]}</li>`).join('')}</ol>
+      <h3>Shops</h3><ul class="lines">${Object.entries(o.shops).map(([sid, st]) => `<li>${shopById(sid).name}<span class="tag ${st}">${st}</span></li>`).join('')}</ul>
+      <div class="hubcard"><b>📍 ${hub.name}</b><br>👤 ${hub.contact} · 🕒 ${hub.hours}<br>
+      <a href="tel:+${hub.phone}">📞 Call hub</a> · <a target="_blank" rel="noopener" href="${mapLink(hub)}">🧭 Directions</a></div>
+      ${o.status === 'at_hub' ? `<button class="btn" id="pick">I've collected it</button>` : ''}`;
+    $('#pick')?.addEventListener('click', async () => { await api('orders', { method: 'PATCH', body: { id: o.id, action: 'picked_up' } }); viewTrack(o.id); });
+  } catch (err) { $('#tr').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+}
+
+// ---------- Hubs map ----------
+function viewMap() {
+  main.innerHTML = `<section class="card"><div class="row between"><h1>🗺️ Collection hubs & shops</h1><button class="btn" id="near">📍 Find my nearest hub</button></div>
+    <div id="bigmap" class="map tall" role="region" aria-label="Map of hubs and shops"></div>
+    <div class="grid">${HUBS.map(h => `<article class="card hubcard"><b>${h.name}</b><br>👤 ${h.contact}<br>🕒 ${h.hours}<br>
+      <a href="tel:+${h.phone}">📞 Call</a> · <a target="_blank" rel="noopener" href="${waLink(h.phone, 'Hi, about my BebaPoa pickup')}">💬 WhatsApp</a> · <a target="_blank" rel="noopener" href="${mapLink(h)}">🧭 Directions</a></article>`).join('')}</div></section>`;
+  const m = drawMap($('#bigmap'));
+  $('#near').onclick = () => navigator.geolocation?.getCurrentPosition(p => {
+    const { latitude: lat, longitude: lng } = p.coords;
+    const d = h => (h.lat - lat) ** 2 + (h.lng - lng) ** 2;
+    const best = [...HUBS].sort((a, b) => d(a) - d(b))[0];
+    L.circleMarker([lat, lng], { radius: 9, color: '#1a73e8' }).addTo(m).bindPopup('You are here');
+    m.fitBounds([[lat, lng], [best.lat, best.lng]], { padding: [60, 60] });
+    toast(`Nearest hub: ${best.name} (${best.contact})`);
+  }, () => toast('Location blocked — allow location to find your nearest hub'));
+}
+
+// ---------- Seller dashboard ----------
+async function viewSeller() {
+  const sid = localStorage.getItem('bp-shop') || SHOPS[0].id;
+  main.innerHTML = `<section class="card"><div class="row between"><h1>🏪 Seller dashboard</h1>
+    <label>Your shop <select id="shopsel">${SHOPS.map(s => `<option value="${s.id}" ${s.id === sid ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label></div>
+    <p class="muted">Orders also arrive on your WhatsApp — reply <code>READY BP-XXXXX</code> when packed. You pay ${FEES.sellerCommission * 100}% per sale, nothing upfront.</p>
+    <div id="so"></div>
+    <a class="btn wa" target="_blank" rel="noopener" href="${waLink(WA_NUMBER, 'I want to sell on BebaPoa. Shop name: ')}">💬 List my shop via WhatsApp</a></section>`;
+  $('#shopsel').onchange = e => { localStorage.setItem('bp-shop', e.target.value); viewSeller(); };
+  const { orders } = await api('orders');
+  const mine = orders.filter(o => sid in o.shops);
+  $('#so').innerHTML = mine.length ? mine.map(o => `<article class="card order"><div class="row between"><b>${o.id}</b><span class="tag ${o.shops[sid]}">${o.shops[sid]}</span></div>
+    <ul>${o.lines.filter(l => ITEMS[l.itemId].shopId === sid).map(l => `<li>${l.qty} × ${ITEMS[l.itemId].name}</li>`).join('')}</ul>
+    <p class="muted">For ${esc(o.customer.name)} · ${STATUS[o.status]}</p>
+    ${o.shops[sid] === 'pending' ? `<button class="btn" data-ready="${o.id}">✅ Mark packed & ready</button>` : ''}</article>`).join('')
+    : '<p class="muted">No orders yet for this shop. Place one from the Shop tab to see it here.</p>';
+  $('#so').onclick = async e => {
+    if (!e.target.dataset.ready) return;
+    try { await api('orders', { method: 'PATCH', body: { id: e.target.dataset.ready, action: 'ready', arg: sid } }); viewSeller(); } catch (err) { toast(err.message); }
+  };
+}
+
+// ---------- Runner dashboard ----------
+async function viewRunner() {
+  const rid = localStorage.getItem('bp-runner') || RUNNERS[0].id;
+  main.innerHTML = `<section class="card"><div class="row between"><h1>🏍️ Runner jobs</h1>
+    <label>You are <select id="rsel">${RUNNERS.map(r => `<option value="${r.id}" ${r.id === rid ? 'selected' : ''}>${r.name}</option>`).join('')}</select></label></div>
+    <p class="muted">One trip, many shops, one drop-off. You keep ${100 - FEES.runnerPlatformCut * 100}% of every runner fee, paid to M-Pesa.</p>
+    <div id="rmap" class="map" role="region" aria-label="Route map"></div><div id="ro"></div>
+    <a class="btn wa" target="_blank" rel="noopener" href="${waLink(WA_NUMBER, 'I want to be a BebaPoa runner. Name & area: ')}">💬 Become a runner</a></section>`;
+  $('#rsel').onchange = e => { localStorage.setItem('bp-runner', e.target.value); viewRunner(); };
+  const { orders } = await api('orders');
+  const open = orders.filter(o => o.status === 'paid');
+  const mine = orders.filter(o => o.runner === rid && o.status === 'collecting');
+  const job = mine[0] || open[0];
+  if (job) {
+    const stops = Object.keys(job.shops).map(shopById);
+    drawMap($('#rmap'), { shops: stops, hubs: [hubById(job.hubId)], route: [...stops, hubById(job.hubId)] });
+  } else drawMap($('#rmap'));
+  const card = (o, active) => `<article class="card order"><div class="row between"><b>${o.id}</b><b>Earn ${kes(o.quote.runnerPayout)}</b></div>
+    <ol>${Object.entries(o.shops).map(([sid, st]) => `<li>${shopById(sid).name}, ${shopById(sid).area} <span class="tag ${st}">${st}</span>
+      ${active && st === 'ready' ? `<button class="btn sm" data-act="collected" data-id="${o.id}" data-arg="${sid}">Got it</button>` : ''}</li>`).join('')}
+      <li>➡️ Drop at <b>${hubById(o.hubId).name}</b></li></ol>
+    ${active ? `<button class="btn" data-act="at_hub" data-id="${o.id}">📍 Delivered to hub</button>` : `<button class="btn" data-act="accept" data-id="${o.id}" data-arg="${rid}">Accept job</button>`}</article>`;
+  $('#ro').innerHTML = (mine.map(o => card(o, true)).join('') + open.map(o => card(o, false)).join(''))
+    || '<p class="muted">No paid jobs right now. Jobs appear here (and on your WhatsApp) once a customer pays.</p>';
+  $('#ro').onclick = async e => {
+    const { act, id, arg } = e.target.dataset;
+    if (!act) return;
+    try { await api('orders', { method: 'PATCH', body: { id, action: act, arg } }); viewRunner(); } catch (err) { toast(err.message); }
+  };
+}
+
+// ---------- WhatsApp ----------
+function viewWhatsApp() {
+  const sid = localStorage.getItem('bp-sid') || Math.random().toString(36).slice(2, 12);
+  localStorage.setItem('bp-sid', sid);
+  main.innerHTML = `<div class="wa-layout"><section class="phone" aria-label="WhatsApp chat simulator">
+      <header>🟢 BebaPoa Bot <small>online</small></header>
+      <div id="chat" class="chat" aria-live="polite"></div>
+      <form id="cf"><input name="t" aria-label="Message" placeholder="Type hi…" autocomplete="off"><button aria-label="Send">➤</button></form>
+    </section>
+    <section class="card"><h1>💬 Everything works on WhatsApp</h1>
+      <p>Most Kenyan shops and customers already live on WhatsApp, so BebaPoa runs there too — fully automated:</p>
+      <ul class="ticks"><li><b>Customers</b> browse, build a multi-shop basket, choose a hub and get a quote — all by replying with numbers & codes.</li>
+      <li><b>Sellers</b> get each order instantly and reply <code>READY BP-XXXXX</code>.</li>
+      <li><b>Runners</b> get job alerts and reply <code>ACCEPT</code>, <code>GOT BP-XXXXX L</code>, <code>HUB BP-XXXXX</code>.</li>
+      <li><b>Hubs</b> trigger the “ready for pickup” message with map pin & contact person.</li></ul>
+      <p>Try it in the simulator, or chat with the live number:</p>
+      <a class="btn wa" target="_blank" rel="noopener" href="${waLink(WA_NUMBER, 'Hi')}">Open WhatsApp</a></section></div>`;
+  const chat = $('#chat');
+  const bubble = (t, me) => { const d = document.createElement('div'); d.className = 'msg ' + (me ? 'me' : 'bot'); d.textContent = t; chat.append(d); chat.scrollTop = chat.scrollHeight; };
+  const send = async t => {
+    bubble(t, true);
+    try { (await api('chat', { method: 'POST', body: { sid, text: t } })).replies.forEach(r => bubble(r)); } catch (err) { bubble('⚠️ ' + err.message); }
+  };
+  $('#cf').onsubmit = e => { e.preventDefault(); const t = e.target.t.value.trim(); if (t) { e.target.t.value = ''; send(t); } };
+  send('hi');
+}
+
+// ---------- Business / revenue model ----------
+function viewBusiness() {
+  const sample = quote([{ itemId: 'L1', qty: 1 }, { itemId: 'B1', qty: 1 }, { itemId: 'M2', qty: 2 }, { itemId: 'K1', qty: 1 }]);
+  main.innerHTML = `<section class="card"><h1>📈 How BebaPoa makes money</h1>
+    <p>Every party saves money, so every party pays a little. Revenue is earned on <b>both sides of every order</b>, plus recurring subscriptions.</p>
+    <div class="grid">
+      <article class="card stream"><h3>1 · Customer service fee</h3><p>${FEES.serviceRate * 100}% of basket (min ${kes(FEES.serviceMin)}).</p></article>
+      <article class="card stream"><h3>2 · Seller commission</h3><p>${FEES.sellerCommission * 100}% of goods sold. Free listing — no sale, no fee.</p></article>
+      <article class="card stream"><h3>3 · Runner trip cut</h3><p>${FEES.runnerPlatformCut * 100}% of the trip fee (${kes(FEES.runnerBase)} + ${kes(FEES.runnerPerExtraShop)}/extra shop).</p></article>
+      <article class="card stream"><h3>4 · Hub handling</h3><p>${kes(FEES.hubFee)} per order, split 50/50 with partner hubs (chemists, kiosks, malls).</p></article>
+      <article class="card stream"><h3>5 · BebaPoa Plus</h3><p>KES 499/month: no service fee min, priority runners. Locks in repeat customers.</p></article>
+      <article class="card stream"><h3>6 · Seller Pro</h3><p>KES 999/month: featured listing, WhatsApp catalogue sync, sales analytics.</p></article>
+      <article class="card stream"><h3>7 · Sponsored placement</h3><p>Brands pay to appear in the WhatsApp menu & app — “Today's deal at Luthuli”.</p></article>
+      <article class="card stream"><h3>8 · Business accounts</h3><p>Offices, salons & schools: monthly invoice for bulk restocking, 2% extra fee.</p></article>
+    </div>
+    <h2>Unit economics – one 4-shop order</h2>
+    <dl class="totals wide"><dt>Customer pays</dt><dd>${kes(sample.total)}</dd><dt>Sellers receive</dt><dd>${kes(sample.sellerPayout)}</dd>
+      <dt>Runner receives</dt><dd>${kes(sample.runnerPayout)}</dd><dt>Hub partner receives</dt><dd>${kes(sample.hubPayout)}</dd>
+      <dt class="big">BebaPoa keeps</dt><dd class="big">${kes(sample.platformRevenue)} (${Math.round(sample.platformRevenue / sample.total * 100)}% of GMV)</dd></dl>
+    <h2>Projection</h2>
+    <label>Orders per day: <output id="ov">300</output><input id="od" type="range" min="20" max="5000" step="10" value="300"></label>
+    <label>Plus subscribers: <output id="pv">500</output><input id="pd" type="range" min="0" max="20000" step="50" value="500"></label>
+    <label>Seller Pro shops: <output id="sv">100</output><input id="sd" type="range" min="0" max="5000" step="10" value="100"></label>
+    <p class="proj" id="proj"></p>
+    <p class="muted">Costs to plan for: WhatsApp conversation fees (~KES 1–5 per business-initiated chat), M-Pesa charges, runner insurance, hub onboarding. Transaction take-rate covers these from ~150 orders/day.</p></section>`;
+  const calc = () => {
+    const o = +$('#od').value, p = +$('#pd').value, s = +$('#sd').value;
+    $('#ov').textContent = o; $('#pv').textContent = p; $('#sv').textContent = s;
+    const monthly = o * 30 * sample.platformRevenue + p * 499 + s * 999;
+    $('#proj').innerHTML = `≈ <b>${kes(monthly)}</b> per month · <b>${kes(monthly * 12)}</b> per year`;
+  };
+  main.querySelectorAll('input[type=range]').forEach(i => (i.oninput = calc));
+  calc();
+}
+
+// ---------- Get the app ----------
+let installEvt;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+function viewApp() {
+  main.innerHTML = `<section class="card narrow"><h1>📲 Get BebaPoa</h1>
+    <div class="grid">
+      <article class="card"><h3>🤖 Android</h3><p>Download the APK and open it (allow “install unknown apps” once).</p><a class="btn" href="${APK_URL}">⬇️ Download APK</a>
+        <p class="muted">Or install straight from the browser:</p><button class="btn ghost" id="inst">Install web app</button></article>
+      <article class="card"><h3>🍏 iPhone / iPad</h3><p>Open this site in Safari → tap <b>Share</b> → <b>Add to Home Screen</b>. It opens full-screen like a normal app.</p></article>
+      <article class="card"><h3>💬 No download</h3><p>Just WhatsApp us. Everything works there too.</p><a class="btn wa" target="_blank" rel="noopener" href="${waLink(WA_NUMBER, 'Hi')}">Chat now</a></article>
+    </div></section>`;
+  $('#inst').onclick = async () => {
+    if (!installEvt) return toast('Use your browser menu → “Install app” / “Add to Home screen”.');
+    installEvt.prompt(); installEvt = null;
+  };
+}
+
+// ---------- Router ----------
+const views = { shop: viewShop, track: viewTrack, map: viewMap, seller: viewSeller, runner: viewRunner, whatsapp: viewWhatsApp, business: viewBusiness, app: viewApp };
+function route() {
+  const [name, arg] = location.hash.slice(1).split('/');
+  if (name === 'main') return main.focus();
+  const view = views[name] || viewShop;
+  document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + (views[name] ? name : 'shop') ? 'page' : 'false'));
+  Promise.resolve(view(arg && decodeURIComponent(arg))).catch(err => toast(err.message));
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+route();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
