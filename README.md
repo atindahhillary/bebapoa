@@ -37,7 +37,7 @@ npx vercel dev      # http://localhost:3000
 
 | Env var (Vercel → Settings → Environment Variables) | Purpose |
 |---|---|
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis (Vercel Marketplace). **Without it data is in memory and resets.** |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis (Vercel Marketplace). Connected: the free "enkaji-usage" database, shared with enkaji-play; BebaPoa keys start with `bp:`. **Without it data is in memory and resets.** |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Meta WhatsApp Cloud API – sending messages |
 | `WHATSAPP_VERIFY_TOKEN` | Any secret string; use it when registering the webhook `https://<domain>/api/whatsapp` |
 | `WHATSAPP_APP_SECRET` | Rejects forged webhooks (signature check) |
@@ -50,7 +50,7 @@ npx vercel dev      # http://localhost:3000
 
 **M-Pesa:** with `PUBLIC_URL` and the five required `MPESA_*` keys set, checkout sends an STK prompt to the customer's phone. The order is marked paid only by Safaricom's callback, or by the app asking Safaricom directly while the customer waits, and the "I've paid (demo)" button is switched off. Without the keys the site stays in demo mode.
 
-Before real money: add phone OTP login for seller/runner dashboards, Upstash (so the M-Pesa callback finds orders across serverless instances), and replace the seed shops, hubs and phone numbers (placeholders `2547000000xx`) in `public/core.js`.
+Before real money: add phone OTP login for seller/runner dashboards and replace the seed shops, hubs and phone numbers (placeholders `2547000000xx`) in `public/core.js`.
 
 ## Apps
 
