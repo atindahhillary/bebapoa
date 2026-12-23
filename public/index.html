@@ -24,17 +24,23 @@
       <a href="#shop"><b aria-hidden="true">🏠</b>Home</a>
       <a href="#map"><b aria-hidden="true">📍</b>Hubs</a>
       <a href="#track"><b aria-hidden="true">📦</b>Orders</a>
-      <a href="/just-saying.html"><b aria-hidden="true">▶️</b>How it works</a>
+      <a href="/just-saying.html" class="d-only"><b aria-hidden="true">▶️</b>How it works</a>
       <a href="#whatsapp"><b aria-hidden="true">💬</b>WhatsApp</a>
-      <a href="#seller"><b aria-hidden="true">🏪</b>Sellers</a>
-      <a href="#runner"><b aria-hidden="true">🏍️</b>Runners</a>
-      <a href="#business"><b aria-hidden="true">📈</b>Business</a>
-      <a href="#app"><b aria-hidden="true">📲</b>Get app</a>
+      <a href="#seller" class="d-only"><b aria-hidden="true">🏪</b>Sellers</a>
+      <a href="#runner" class="d-only"><b aria-hidden="true">🏍️</b>Runners</a>
+      <a href="#business" class="d-only"><b aria-hidden="true">📈</b>Business</a>
+      <a href="#app" class="d-only"><b aria-hidden="true">📲</b>Get app</a>
+      <a href="#more" class="m-only"><b aria-hidden="true">☰</b>More</a>
     </nav>
     <a href="#cart" class="cartbtn" aria-label="Cart">🛒 Cart <output id="cartcount">0</output></a>
   </header>
   <div id="banner" class="banner" hidden></div>
   <main id="main" tabindex="-1"></main>
+  <button class="howbubble" id="howbubble" aria-haspopup="dialog"><span class="face" aria-hidden="true">👩🏾</span><span class="txt"><b>Wacha nikupeleke na mtaratara</b><small>How it works · 60-sec video ▶</small></span></button>
+  <dialog id="howdlg" aria-label="How BebaPoa works">
+    <button class="x" id="howclose" aria-label="Close video">✕</button>
+    <iframe id="howframe" title="How BebaPoa works – animated video" allow="display-capture"></iframe>
+  </dialog>
   <footer class="foot">BebaPoa · Made in Nairobi 🇰🇪 · Beba mzigo poa, collect pamoja.</footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="/app.js"></script>

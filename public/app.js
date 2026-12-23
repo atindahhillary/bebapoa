@@ -41,7 +41,12 @@ function drawMap(el, { shops = SHOPS, hubs = HUBS, route } = {}) {
 // ---------- Customer: profile, cart ----------
 const cart = JSON.parse(localStorage.getItem('bp-cart') || '{}');
 const cartLines = () => Object.entries(cart).filter(([id, q]) => q > 0 && ITEMS[id]).map(([itemId, qty]) => ({ itemId, qty }));
-const saveCart = () => { localStorage.setItem('bp-cart', JSON.stringify(cart)); $('#cartcount').textContent = cartLines().reduce((t, l) => t + l.qty, 0); };
+const saveCart = () => {
+  localStorage.setItem('bp-cart', JSON.stringify(cart));
+  const n = cartLines().reduce((t, l) => t + l.qty, 0), c = $('#cartcount');
+  c.textContent = n; c.hidden = !n;
+  $('.cartbtn').setAttribute('aria-label', `Cart, ${n} item${n === 1 ? '' : 's'}`);
+};
 const user = () => JSON.parse(localStorage.getItem('bp-user') || 'null');
 const qtyControl = i => `<span class="qty"><button class="minus" aria-label="Remove one ${i.name}" data-dec="${i.id}">−</button><output id="q-${i.id}">${cart[i.id] || 0}</output><button aria-label="Add one ${i.name}" data-inc="${i.id}">+</button></span>`;
 function bindQty(root, after) {
@@ -52,6 +57,10 @@ function bindQty(root, after) {
     cart[id] = Math.max(0, Math.min(50, (cart[id] || 0) + (b.dataset.inc ? 1 : -1)));
     root.querySelectorAll('#q-' + id).forEach(o => (o.textContent = cart[id]));
     saveCart(); after?.();
+    if (b.dataset.inc) {
+      const btn = $('.cartbtn'); btn.classList.remove('bump'); void btn.offsetWidth; btn.classList.add('bump');
+      if (!after) toast(`Added ✓ ${ITEMS[id].name} — ${quote(cartLines()).shops} shop(s), still 1 runner`);
+    }
   });
 }
 
@@ -71,6 +80,7 @@ function viewWelcome() {
       <p class="muted" style="font-size:.8rem">We use your number only for M-Pesa and order updates on WhatsApp.</p>
       <div class="or">— or —</div>
       <a class="btn wa block" target="_blank" rel="noopener" href="${waLink(WA_NUMBER, 'Hi')}">💬 Continue on WhatsApp</a>
+      <p style="text-align:center"><a href="/just-saying.html">▶ Watch how it works (60s)</a></p>
       <p style="text-align:center"><a href="#shop" id="skip">Nataka kuangalia tu 👀 (just browsing)</a></p>
     </div></section>`;
   $('#wf').onsubmit = e => {
@@ -94,7 +104,7 @@ function viewShop() {
     <div class="search"><input id="q" type="search" aria-label="Search items" placeholder="Unatafuta nini leo? Chargers, kitenge, tomatoes…" value="${esc(filter.q)}"></div>
     ${saved ? `<p class="save">💸 You’ve kept ~${kes(saved)} in your pocket with BebaPoa so far. Poa sana!</p>` : ''}
     <div class="promo"><div><small class="muted">${sz.tag} special</small><h2>${sz.hook}</h2><p>${sz.p}</p><a class="btn coral sm" href="#cart">Anza sasa →</a></div><div class="big" aria-hidden="true">🛍️</div></div>
-    <a class="howto" href="/just-saying.html"><span class="play" aria-hidden="true">▶</span><span><b>Just Saying…</b><small>Watch how BebaPoa works in 60 seconds</small></span></a>
+    <a class="howto" href="/just-saying.html"><span class="play" aria-hidden="true">▶</span><span><b>Just Saying… Wacha nikupeleke na mtaratara</b><small>Watch how BebaPoa works in 60 seconds</small></span></a>
     <div class="chips" role="group" aria-label="Categories">${[{ id: 'All', emoji: '✨', name: 'All' }, ...SECTORS.filter(x => sectorShops(x.id).length)].map(c => `<button class="chip" aria-pressed="${c.id === filter.cat}" data-cat="${c.id}">${c.emoji} ${c.name}</button>`).join('')}</div>
     <div class="sec"><h2 id="sectitle"></h2><a href="#map">Hubs near you →</a></div>
     <section class="products" id="grid" aria-live="polite"></section>`;
@@ -145,7 +155,10 @@ function viewCart() {
     <aside class="card" style="position:sticky;top:80px"><h2>Order summary</h2><div id="sum"></div>
       <form id="co"><label>Your name<input name="name" required maxlength="60" autocomplete="name" value="${esc(u.name || '')}"></label>
         <label>M-Pesa / WhatsApp number<input name="phone" required inputmode="tel" autocomplete="tel" value="${esc(u.phone || '')}" placeholder="07XX XXX XXX"></label>
-        <button class="btn coral block" id="cta">Lipa na M-Pesa</button></form><p class="muted" style="font-size:.78rem;text-align:center">🔒 You only pay once — sellers, runner and hub are all covered.</p></aside></div>`;
+        <button class="btn coral block" id="cta">Lipa na M-Pesa</button></form><p class="muted" style="font-size:.78rem;text-align:center">🔒 You only pay once — sellers, runner and hub are all covered.</p></aside></div>
+    <div class="paybar"><span><small id="pbsub"></small><b id="pbtotal"></b></span><button class="btn coral" id="pbgo">Lipa na M-Pesa →</button></div>`;
+  // Phone: sticky total + pay. Submits if details are filled, else jumps to them.
+  $('#pbgo').onclick = () => { const f = $('#co'); f.checkValidity() ? f.requestSubmit() : (f.scrollIntoView({ behavior: 'smooth', block: 'center' }), f.reportValidity()); };
   const m = drawMap($('#cmap'), { shops: [] });
   const renderSum = () => {
     const ls = cartLines();
@@ -158,6 +171,8 @@ function viewCart() {
       <p class="save">💸 Doing this yourself ≈ ${kes(diy)} in fare & time. With BebaPoa you keep ~${kes(keep)}.</p>
       <p class="muted" style="font-size:.82rem">➕ Need something from another shop? Same runner, same trip — just KES 80 more.</p>`;
     $('#cta').textContent = `Lipa na M-Pesa · ${kes(q.total)}`;
+    $('#pbtotal').textContent = kes(q.total);
+    $('#pbsub').textContent = `Total · ${q.shops} shop${q.shops > 1 ? 's' : ''}, 1 runner`;
     viewCart.keep = keep;
   };
   bindQty($('#basket'), renderSum);
@@ -354,17 +369,52 @@ function viewApp() {
   };
 }
 
+// ---------- More (phone menu) ----------
+function viewMore() {
+  const tile = (href, icon, title, sub) => `<a class="card moretile" href="${href}"><span aria-hidden="true">${icon}</span><span><b>${title}</b><small>${sub}</small></span></a>`;
+  main.innerHTML = `<h1>More</h1><div class="moregrid">
+    ${tile('/just-saying.html', '▶️', 'How it works', '60-second video')}
+    ${tile('#seller', '🏪', 'Sell on BebaPoa', 'Free listing, 3% per sale')}
+    ${tile('#runner', '🏍️', 'Become a runner', 'Earn per errand, paid daily')}
+    ${tile('#app', '📲', 'Get the app', 'Android APK & iPhone')}
+    ${tile('#business', '📈', 'How we make money', 'Our business model')}
+    ${tile('#welcome', '👤', user() ? 'Edit my details' : 'Sign in', user() ? esc(user().name) : 'Name & M-Pesa number')}
+  </div>`;
+}
+
 // ---------- Router ----------
-const views = { welcome: viewWelcome, cart: viewCart, shop: viewShop, track: viewTrack, map: viewMap, seller: viewSeller, runner: viewRunner, whatsapp: viewWhatsApp, business: viewBusiness, app: viewApp };
+const views = { more: viewMore, welcome: viewWelcome, cart: viewCart, shop: viewShop, track: viewTrack, map: viewMap, seller: viewSeller, runner: viewRunner, whatsapp: viewWhatsApp, business: viewBusiness, app: viewApp };
 function route() {
   const [name, arg] = location.hash.slice(1).split('/');
   if (name === 'main') return main.focus();
   const first = !name && !user() && !localStorage.getItem("bp-seen");
   const view = first ? viewWelcome : views[name] || viewShop;
+  document.body.classList.toggle('hidebubble', ['cart', 'whatsapp', 'track'].includes(name));
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + (views[name] ? name : 'shop') ? 'page' : 'false'));
   Promise.resolve(view(arg && decodeURIComponent(arg))).catch(err => toast(err.message));
   scrollTo(0, 0);
 }
+// ---------- "How it works" pop-up video ----------
+const howDlg = $('#howdlg'), howFrame = $('#howframe');
+function openHow() {
+  howFrame.src = '/just-saying.html?embed&autoplay';
+  howDlg.showModal();
+  localStorage.setItem('bp-howseen', '1');
+  document.body.classList.add('howseen');
+}
+function closeHow() {
+  howFrame.contentWindow?.postMessage('stop', location.origin);
+  howFrame.src = 'about:blank';
+  if (howDlg.open) howDlg.close();
+}
+$('#howbubble').onclick = openHow;
+$('#howclose').onclick = closeHow;
+howDlg.addEventListener('cancel', e => { e.preventDefault(); closeHow(); });
+howDlg.addEventListener('click', e => { if (e.target === howDlg) closeHow(); });
+document.addEventListener('click', e => { if (e.target.closest('a[href="/just-saying.html"]')) { e.preventDefault(); openHow(); } });
+document.body.classList.toggle('howseen', !!localStorage.getItem('bp-howseen'));
+addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 240), { passive: true });
+
 addEventListener('hashchange', route);
 saveCart();
 route();

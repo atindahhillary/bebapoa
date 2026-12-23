@@ -150,3 +150,70 @@ input[type=range] { padding: 0; accent-color: var(--navy); background: none; bor
 .proj { font-size: 1.25rem; background: #FFF2EC; padding: 14px; border-radius: 16px; }
 .order ul, .order ol { padding-left: 1.1em; }
 .tagx { align-self: flex-start; font-size: .68rem; font-weight: 700; color: var(--coral); background: #FFF1EC; border-radius: 99px; padding: 2px 8px; }
+
+/* "How it works" floating video bubble + pop-up player */
+.howbubble { position: fixed; right: 18px; bottom: 22px; z-index: 900; display: flex; align-items: center; gap: 10px; border: 0; cursor: pointer; font: inherit;
+  background: var(--navy); color: #fff; padding: 8px 16px 8px 8px; border-radius: 99px; box-shadow: 0 10px 30px rgba(20,43,72,.35); text-align: left; animation: bubbleIn .6s cubic-bezier(.2,1.4,.4,1) 1.2s both; }
+.howbubble .face { width: 44px; height: 44px; border-radius: 50%; background: #FFE3D8; display: grid; place-items: center; font-size: 1.6rem; position: relative; }
+.howbubble .face::after { content: "▶"; position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--coral); color: #fff; font-size: .6rem; display: grid; place-items: center; border: 2px solid var(--navy); }
+.howbubble b { display: block; font-size: .9rem; } .howbubble small { opacity: .8; font-size: .75rem; }
+.howbubble:hover { background: var(--navy2); }
+body:not(.howseen) .howbubble .face { animation: ring 2.4s ease-in-out 3s infinite; }
+body.howseen .howbubble { padding: 6px; } body.howseen .howbubble .txt { display: none; }
+body.hidebubble .howbubble { display: none; }
+@keyframes bubbleIn { from { opacity: 0; transform: translateY(30px) scale(.8); } }
+@keyframes ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(242,92,59,.6); } 50% { box-shadow: 0 0 0 10px rgba(242,92,59,0); } }
+@media (max-width: 860px) { .howbubble { bottom: calc(84px + env(safe-area-inset-bottom)); right: 12px; } }
+
+#howdlg { padding: 0; border: 0; border-radius: 26px; width: min(1100px, 94vw); height: min(780px, 92vh); overflow: hidden; background: #fff; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+#howdlg::backdrop { background: rgba(20,43,72,.6); backdrop-filter: blur(4px); }
+#howdlg[open] { animation: dlgIn .35s cubic-bezier(.2,1.2,.4,1); }
+@keyframes dlgIn { from { opacity: 0; transform: scale(.94) translateY(20px); } }
+#howdlg iframe { width: 100%; height: 100%; border: 0; display: block; }
+#howdlg .x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(20,43,72,.85); color: #fff; font-size: 1.1rem; cursor: pointer; }
+@media (max-width: 860px) { #howdlg { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border-radius: 0; margin: 0; } }
+@media (prefers-reduced-motion: reduce) { .howbubble, #howdlg[open], body:not(.howseen) .howbubble .face { animation: none; } }
+
+/* Mobile fixes (device testing) */
+@media (max-width: 860px) {
+  .top { backdrop-filter: none; background: #fff; } /* backdrop-filter traps the fixed bottom nav inside the header */
+  main { padding: 14px 14px 90px; }
+  .welcome { min-height: 0; gap: 12px; }
+  .welcome .art { font-size: 2rem; padding: 14px; border-radius: 20px; line-height: 1.2; }
+  .welcome .art br { display: none; }
+  .welcome .art p { font-size: .85rem; margin-top: 4px; }
+  .welcome h1 { font-size: 1.55rem; }
+  .greet h1 { font-size: 1.3rem; }
+  .promo { padding: 16px; } .promo h2 { font-size: 1.15rem; } .promo .big { font-size: 2.6rem; }
+  .products { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+  .prod { padding: 10px; } .prod .img { font-size: 2.6rem; }
+  .qty button { width: 34px; height: 34px; } /* 34px+ touch targets */
+  .cartbtn { padding: 7px 12px; }
+  .foot { padding-bottom: 150px; }
+}
+.m-only { display: none !important; }
+@media (max-width: 860px) {
+  .d-only { display: none !important; } .m-only { display: flex !important; }
+  nav { justify-content: space-around; }
+}
+.moregrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.moretile { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ink); margin: 0; }
+.moretile > span:first-child { width: 48px; height: 48px; border-radius: 14px; background: #EEF2F7; display: grid; place-items: center; font-size: 1.5rem; flex: none; }
+.moretile small { display: block; color: var(--muted); }
+.prod .foot2 { flex-wrap: wrap; gap: 6px; }
+.prod .price { white-space: nowrap; }
+@media (max-width: 860px) { .prod .price { width: 100%; } .prod .qty { width: 100%; justify-content: space-between; } .sec a { white-space: nowrap; font-size: .8rem; } }
+.cartbtn output[hidden] { display: none; }
+.cartbtn.bump { animation: bump .4s ease; }
+@keyframes bump { 40% { transform: scale(1.15); } }
+.howbubble b { max-width: 210px; line-height: 1.2; }
+@media (max-width: 860px) {
+  .banner { top: auto; bottom: calc(90px + env(safe-area-inset-bottom)); width: calc(100% - 28px); text-align: center; }
+  .howbubble b { font-size: .8rem; max-width: 160px; }
+  .paybar { position: fixed; left: 0; right: 0; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 950; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #fff; padding: 10px 14px; border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(30,58,95,.08); }
+  .paybar small { display: block; color: var(--muted); } .paybar b { font-size: 1.1rem; color: var(--coral); }
+}
+@media (min-width: 861px) { .paybar { display: none; } }
+@media (max-width: 860px) { .checkout { margin-bottom: 70px; } }
+body.scrolled .howbubble { padding: 6px; } body.scrolled .howbubble .txt { display: none; }

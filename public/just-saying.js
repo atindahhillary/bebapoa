@@ -14,8 +14,8 @@ const roads = `<svg viewBox="0 0 228 250" aria-hidden="true"><g stroke="#fff" st
 
 const SCENES = [
   { label: 'Errands, the hard way', dur: 7, wave: true,
-    say: 'Just saying… in Nairobi, one errand can mean <em>five shops, five fares</em> and a whole lost day. Let me show you a smarter way.',
-    screen: `<div class="scr splash"><img src="/icon.svg" alt=""><b>beba<span>poa</span></b><p class="pop" ${d(.6)}>Shop many shops.<br>Collect at one spot.</p></div>` },
+    say: 'Just saying… in Nairobi, one errand can mean <em>five shops, five fares</em> and a whole lost day. <em>Wacha nikupeleke na mtaratara.</em>',
+    screen: `<div class="scr splash"><img src="/icon.svg" alt=""><b>beba<span>poa</span></b><p class="pop" ${d(.6)}>Shop many shops.<br>Collect at one spot.</p><p class="punch pop" ${d(2.2)}>Wacha nikupeleke<br>na mtaratara 😉</p></div>` },
   { label: '1 · Sign in', dur: 7,
     say: 'First, open BebaPoa and sign in with just your <em>name and M-Pesa number</em>. No long forms.',
     screen: `<div class="scr"><p class="s-h">Karibu BebaPoa 👋</p><p class="s-m">Sign in to start shopping</p>
@@ -123,8 +123,9 @@ function go(k) {
   speak(plain(s.say));
 }
 
-function frame(now) {
-  const dt = Math.min(.1, (now - last) / 1000); last = now;
+function frame() {
+  const now = performance.now();
+  const dt = Math.min(.25, (now - last) / 1000); last = now;
   if (playing && i >= 0) {
     t += dt;
     const s = SCENES[i];
@@ -133,9 +134,8 @@ function frame(now) {
     caption.innerHTML = truncateHtml(s.say, chars);
     avatar.parentElement.classList.toggle('talking', speaking || shown < 1);
     track.children[i].firstChild.style.width = Math.min(100, (t / s.dur) * 100) + '%';
-    if (t >= s.dur && !speaking) i < SCENES.length - 1 ? go(i + 1) : end();
+    if (t >= s.dur && (!speaking || t > s.dur + 8)) i < SCENES.length - 1 ? go(i + 1) : end(); // some Android voices never fire onend
   }
-  requestAnimationFrame(frame);
 }
 
 // Reveal the first n visible characters of a string containing simple tags.
@@ -168,6 +168,8 @@ $('#restart').onclick = start;
 $('#sound').onclick = e => {
   sound = !sound;
   e.currentTarget.textContent = sound ? '🔊' : '🔇';
+  e.currentTarget.classList.remove('nudge');
+  if (sound && i >= 0) { speak(plain(SCENES[i].say)); if (!playing) setPlaying(true); }
   e.currentTarget.setAttribute('aria-pressed', sound);
   e.currentTarget.setAttribute('aria-label', sound ? 'Voice-over on' : 'Voice-over off');
   if (!sound) { speechSynthesis?.cancel(); speaking = false; }
@@ -193,5 +195,27 @@ $('#rec').onclick = async () => {
   start();
 };
 
-requestAnimationFrame(t0 => { last = t0; requestAnimationFrame(frame); });
-if (new URLSearchParams(location.search).has('autoplay')) { sound = false; $('#sound').textContent = '🔇'; start(); }
+// Scale the phone so the whole scene fits the viewport (phones, tablets, the app pop-up).
+const params = new URLSearchParams(location.search);
+const embed = params.has('embed');
+document.body.classList.toggle('embed', embed);
+function fit() {
+  const narrow = innerWidth <= 820;
+  const chrome = embed ? 92 : 190;               // controls + header space
+  const presenter = narrow ? 150 : 0;            // caption row under the phone
+  const h = (embed ? innerHeight - chrome : Math.min(innerHeight - chrome, 700)) - presenter - 40;
+  const w = narrow ? innerWidth - 40 : 300;
+  stage.style.setProperty('--s', Math.max(.45, Math.min(1, h / 560, w / 280)).toFixed(3));
+}
+addEventListener('resize', fit); fit();
+
+// A timer, not requestAnimationFrame: keeps captions and voice-over in sync even when the tab is in the background.
+last = performance.now(); setInterval(frame, 50);
+if (params.has('autoplay')) {
+  // Browsers block sound until a tap, so start silent with captions and invite a tap for voice.
+  sound = false;
+  const b = $('#sound');
+  b.textContent = '🔇 Tap for voice'; b.classList.add('nudge'); b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Voice-over off');
+  start();
+}
+addEventListener('message', e => { if (e.origin === location.origin && e.data === 'stop') { setPlaying(false); speechSynthesis?.cancel(); } });
