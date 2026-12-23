@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Just Saying… – how BebaPoa works</title>
+  <meta name="description" content="A 60-second animated walkthrough of BebaPoa: sign in, shop many sellers, pick a hub, pay with M-Pesa, a runner collects, you pick up.">
+  <meta name="theme-color" content="#1E3A5F">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/just-saying.css">
+</head>
+<body>
+  <header class="bar"><a href="/" class="logo"><img src="/icon.svg" alt="" width="32" height="32"> beba<span>poa</span></a><a class="back" href="/#shop">Open the app →</a></header>
+  <main>
+    <h1 class="title">Just Saying… <small>how BebaPoa works</small></h1>
+    <section class="stage" id="stage" aria-label="Animated explainer">
+      <div class="presenter">
+        <div class="bubble" id="caption" aria-live="polite"></div>
+        <svg class="avatar" id="avatar" viewBox="0 0 240 280" role="img" aria-label="Zawadi, your BebaPoa guide">
+          <circle cx="120" cy="150" r="112" fill="#FFE3D8"/>
+          <g class="arm"><path d="M196 236c18-30 24-62 16-86" stroke="#7A4A2E" stroke-width="18" stroke-linecap="round" fill="none"/><circle cx="212" cy="146" r="14" fill="#7A4A2E"/></g>
+          <path d="M44 280c4-52 36-76 76-76s72 24 76 76z" fill="#F25C3B"/>
+          <g fill="#FFC93C"><circle cx="78" cy="246" r="6"/><circle cx="104" cy="262" r="6"/><circle cx="140" cy="250" r="6"/><circle cx="166" cy="266" r="6"/><circle cx="92" cy="226" r="4"/><circle cx="152" cy="228" r="4"/></g>
+          <rect x="106" y="176" width="28" height="34" rx="12" fill="#7A4A2E"/>
+          <g class="head">
+            <circle cx="120" cy="58" r="44" fill="#2B1B14"/>
+            <ellipse cx="120" cy="120" rx="58" ry="52" fill="#2B1B14"/>
+            <ellipse cx="120" cy="130" rx="46" ry="54" fill="#8B5A3C"/>
+            <path d="M70 100c20-22 80-22 100 0" stroke="#FFC93C" stroke-width="12" fill="none" stroke-linecap="round"/>
+            <circle cx="73" cy="140" r="9" fill="#8B5A3C"/><circle cx="167" cy="140" r="9" fill="#8B5A3C"/>
+            <circle cx="72" cy="156" r="5" fill="#FFC93C"/><circle cx="168" cy="156" r="5" fill="#FFC93C"/>
+            <path d="M92 116q10-7 20 0M128 116q10-7 20 0" stroke="#2B1B14" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <g class="eyes" fill="#1B1B1B"><ellipse cx="102" cy="132" rx="6" ry="7"/><ellipse cx="138" cy="132" rx="6" ry="7"/></g>
+            <circle cx="104" cy="129" r="2" fill="#fff"/><circle cx="140" cy="129" r="2" fill="#fff"/>
+            <ellipse cx="92" cy="152" rx="9" ry="5" fill="#E07A5F" opacity=".45"/><ellipse cx="148" cy="152" rx="9" ry="5" fill="#E07A5F" opacity=".45"/>
+            <path d="M116 140q4 8 8 0" stroke="#6B3E25" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path class="smile" d="M104 160q16 14 32 0" stroke="#4A1F14" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <g class="mouth"><ellipse cx="120" cy="163" rx="12" ry="9" fill="#4A1F14"/><ellipse cx="120" cy="168" rx="7" ry="3.5" fill="#E8636B"/></g>
+          </g>
+        </svg>
+        <p class="name">Zawadi · your BebaPoa guide</p>
+      </div>
+      <div class="device"><div class="notch"></div><div class="screen" id="screen"></div></div>
+      <button class="bigplay" id="bigplay" aria-label="Play the explainer"><span>▶</span>Play · 60s</button>
+    </section>
+    <div class="controls">
+      <button id="play" aria-label="Pause">⏸</button>
+      <button id="restart" aria-label="Restart">⟲</button>
+      <button id="sound" aria-pressed="true" aria-label="Voice-over on">🔊</button>
+      <div class="track" id="track" role="group" aria-label="Chapters"></div>
+      <button id="rec" title="Record this tab as a video file">⏺ Save as video</button>
+    </div>
+    <p class="chapter" id="chapter"></p>
+  </main>
+  <script type="module" src="/just-saying.js"></script>
+</body>
+</html>

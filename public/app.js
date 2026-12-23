@@ -1,4 +1,5 @@
-import { APP, HUBS, SHOPS, RUNNERS, ITEMS, FEES, STATUS, quote, kes, mapLink } from './core.js';
+import { SECTORS, sectorShops, inSeason, APP, HUBS, SHOPS, RUNNERS, ITEMS, FEES, STATUS, quote, kes, mapLink, normPhone } from './core.js';
+import { HOOKS, greeting, season, STATUS_COPY, diyCost } from './copy.js';
 
 const $ = s => document.querySelector(s);
 const main = $('#main');
@@ -37,86 +38,167 @@ function drawMap(el, { shops = SHOPS, hubs = HUBS, route } = {}) {
   return map;
 }
 
-// ---------- Customer: shop ----------
+// ---------- Customer: profile, cart ----------
 const cart = JSON.parse(localStorage.getItem('bp-cart') || '{}');
-const saveCart = () => localStorage.setItem('bp-cart', JSON.stringify(cart));
-const cartLines = () => Object.entries(cart).filter(([, q]) => q > 0).map(([itemId, qty]) => ({ itemId, qty }));
-
-function viewShop() {
-  main.innerHTML = `
-    <section class="hero">
-      <h1>Errands across town? <span>Beba poa.</span></h1>
-      <p>Buy from River Road, Luthuli, Gikomba & Marikiti in <b>one order</b>. One runner collects it all. You pick up at <b>one hub</b> near you — or just order on WhatsApp.</p>
-      <div class="row"><a class="btn wa" href="#whatsapp">💬 Order on WhatsApp</a><a class="btn ghost" href="#map">🗺️ See collection hubs</a></div>
-    </section>
-    <div class="shop-layout">
-      <section aria-label="Shops" class="shops">${SHOPS.map(s => `
-        <article class="card shop">
-          <h2>🏪 ${s.name}</h2><p class="muted">${s.area}</p>
-          <ul>${s.items.map(i => `
-            <li><span>${i.name}<small>${kes(i.price)}</small></span>
-              <span class="qty"><button aria-label="Remove one ${i.name}" data-dec="${i.id}">−</button><output id="q-${i.id}">${cart[i.id] || 0}</output><button aria-label="Add one ${i.name}" data-inc="${i.id}">+</button></span></li>`).join('')}
-          </ul>
-        </article>`).join('')}
-      </section>
-      <aside class="card cart" aria-label="Your order">
-        <h2>🧺 Your order</h2>
-        <div id="cart-body"></div>
-        <form id="checkout">
-          <label>Collection hub<select name="hubId" required>${HUBS.map(h => `<option value="${h.id}">${h.name}</option>`).join('')}</select></label>
-          <label>Your name<input name="name" required maxlength="60" autocomplete="name"></label>
-          <label>M-Pesa / WhatsApp number<input name="phone" required inputmode="tel" placeholder="07XX XXX XXX" autocomplete="tel"></label>
-          <button class="btn" type="submit">Place order</button>
-        </form>
-        <div id="placed"></div>
-      </aside>
-    </div>`;
-  const renderCart = () => {
-    const lines = cartLines();
-    if (!lines.length) return ($('#cart-body').innerHTML = '<p class="muted">Tap + on any item. Mix as many shops as you like — you still pay for one runner trip.</p>');
-    const q = quote(lines);
-    $('#cart-body').innerHTML = `<ul class="lines">${lines.map(l => `<li>${l.qty} × ${ITEMS[l.itemId].name}<span>${kes(ITEMS[l.itemId].price * l.qty)}</span></li>`).join('')}</ul>
-      <dl class="totals"><dt>Goods (${q.shops} shop${q.shops > 1 ? 's' : ''})</dt><dd>${kes(q.goods)}</dd><dt>Service fee</dt><dd>${kes(q.serviceFee)}</dd>
-      <dt>Runner – one trip</dt><dd>${kes(q.runnerFee)}</dd><dt>Hub handling</dt><dd>${kes(q.hubFee)}</dd><dt class="big">Total</dt><dd class="big">${kes(q.total)}</dd></dl>
-      <p class="save">💡 Sending your own errand person to ${q.shops} shops ≈ ${kes(400 + 300 * q.shops)} in fare & time. You save ~${kes(Math.max(0, 400 + 300 * q.shops - q.runnerFee - q.serviceFee - q.hubFee))}.</p>`;
-  };
-  main.querySelector('.shops').addEventListener('click', e => {
-    const id = e.target.dataset.inc || e.target.dataset.dec;
-    if (!id) return;
-    cart[id] = Math.max(0, Math.min(50, (cart[id] || 0) + (e.target.dataset.inc ? 1 : -1)));
-    $('#q-' + id).textContent = cart[id];
-    saveCart(); renderCart();
+const cartLines = () => Object.entries(cart).filter(([id, q]) => q > 0 && ITEMS[id]).map(([itemId, qty]) => ({ itemId, qty }));
+const saveCart = () => { localStorage.setItem('bp-cart', JSON.stringify(cart)); $('#cartcount').textContent = cartLines().reduce((t, l) => t + l.qty, 0); };
+const user = () => JSON.parse(localStorage.getItem('bp-user') || 'null');
+const qtyControl = i => `<span class="qty"><button class="minus" aria-label="Remove one ${i.name}" data-dec="${i.id}">−</button><output id="q-${i.id}">${cart[i.id] || 0}</output><button aria-label="Add one ${i.name}" data-inc="${i.id}">+</button></span>`;
+function bindQty(root, after) {
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-inc],[data-dec]');
+    if (!b) return;
+    const id = b.dataset.inc || b.dataset.dec;
+    cart[id] = Math.max(0, Math.min(50, (cart[id] || 0) + (b.dataset.inc ? 1 : -1)));
+    root.querySelectorAll('#q-' + id).forEach(o => (o.textContent = cart[id]));
+    saveCart(); after?.();
   });
-  $('#checkout').addEventListener('submit', async e => {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
-    try {
-      const o = await api('orders', { method: 'POST', body: { ...f, lines: cartLines() } });
-      Object.keys(cart).forEach(k => delete cart[k]); saveCart(); renderCart();
-      localStorage.setItem('bp-last', o.id);
-      $('#placed').innerHTML = `<div class="ok"><h3>🎉 Order ${o.id} placed</h3><p>Pay <b>${kes(o.quote.total)}</b> to M-Pesa Till <b>${APP.till}</b>, account <b>${o.id}</b>.</p>
-        <button class="btn" id="pay">I've paid (demo)</button> <a class="btn ghost" href="#track/${o.id}">Track</a></div>`;
-      $('#pay').onclick = async () => { try { await api('orders', { method: 'PATCH', body: { id: o.id, action: 'pay' } }); location.hash = 'track/' + o.id; } catch (err) { toast(err.message); } };
-      main.querySelectorAll('output').forEach(x => (x.textContent = 0));
-    } catch (err) { toast(err.message); }
-  });
-  renderCart();
 }
 
-// ---------- Customer: track ----------
+// ---------- Welcome / sign in ----------
+function viewWelcome() {
+  const u = user() || {};
+  main.innerHTML = `<section class="welcome">
+    <div class="art" aria-hidden="true">🔌 🧵 🍅<br>🛍️<br>📍<p>Many shops → one runner → one hub</p></div>
+    <div class="card">
+      <h1>Errands zimeisha. <span>Your day is back.</span></h1>
+      <p class="muted">River Road, Luthuli, Gikomba, Marikiti — all in one order. One runner does the town marathon. You collect at one spot near you.</p>
+      <form id="wf">
+        <label>Your name<input name="name" required maxlength="60" autocomplete="name" value="${esc(u.name || '')}" placeholder="e.g. Amina"></label>
+        <label>M-Pesa / WhatsApp number<input name="phone" required inputmode="tel" autocomplete="tel" value="${esc(u.phone || '')}" placeholder="07XX XXX XXX"></label>
+        <button class="btn coral block">Twende! Let’s go 🚀</button>
+      </form>
+      <p class="muted" style="font-size:.8rem">We use your number only for M-Pesa and order updates on WhatsApp.</p>
+      <div class="or">— or —</div>
+      <a class="btn wa block" target="_blank" rel="noopener" href="${waLink(WA_NUMBER, 'Hi')}">💬 Continue on WhatsApp</a>
+      <p style="text-align:center"><a href="#shop" id="skip">Nataka kuangalia tu 👀 (just browsing)</a></p>
+    </div></section>`;
+  $('#wf').onsubmit = e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    if (!normPhone(f.phone)) return toast('Enter a valid Kenyan number, e.g. 0712 345 678');
+    localStorage.setItem('bp-user', JSON.stringify({ name: f.name.trim(), phone: f.phone.trim() }));
+    location.hash = 'shop';
+  };
+  $('#skip').onclick = () => localStorage.setItem('bp-seen', '1');
+}
+
+// ---------- Home ----------
+let filter = { cat: 'All', q: '' };
+function viewShop() {
+  const u = user();
+  const sz = season(), saved = +localStorage.getItem('bp-saved') || 0;
+  main.innerHTML = `
+    <div class="greet"><div><small>${esc(greeting(u && u.name.split(' ')[0]))}</small><h1 id="hook">${HOOKS[0].h}</h1><small id="hookp">${HOOKS[0].p}</small></div>
+      ${u ? '' : '<a class="btn ghost sm" href="#welcome">Sign in</a>'}</div>
+    <div class="search"><input id="q" type="search" aria-label="Search items" placeholder="Unatafuta nini leo? Chargers, kitenge, tomatoes…" value="${esc(filter.q)}"></div>
+    ${saved ? `<p class="save">💸 You’ve kept ~${kes(saved)} in your pocket with BebaPoa so far. Poa sana!</p>` : ''}
+    <div class="promo"><div><small class="muted">${sz.tag} special</small><h2>${sz.hook}</h2><p>${sz.p}</p><a class="btn coral sm" href="#cart">Anza sasa →</a></div><div class="big" aria-hidden="true">🛍️</div></div>
+    <a class="howto" href="/just-saying.html"><span class="play" aria-hidden="true">▶</span><span><b>Just Saying…</b><small>Watch how BebaPoa works in 60 seconds</small></span></a>
+    <div class="chips" role="group" aria-label="Categories">${[{ id: 'All', emoji: '✨', name: 'All' }, ...SECTORS.filter(x => sectorShops(x.id).length)].map(c => `<button class="chip" aria-pressed="${c.id === filter.cat}" data-cat="${c.id}">${c.emoji} ${c.name}</button>`).join('')}</div>
+    <div class="sec"><h2 id="sectitle"></h2><a href="#map">Hubs near you →</a></div>
+    <section class="products" id="grid" aria-live="polite"></section>`;
+  const render = () => {
+    const q = filter.q.toLowerCase();
+    const list = SHOPS.filter(s => inSeason(s) && (filter.cat === 'All' || s.sector === filter.cat)).flatMap(s => s.items.map(i => ({ ...i, shop: s })))
+      .filter(i => !q || [i.name, i.shop.name, i.shop.cat, i.shop.area, i.forWho || ''].join(' ').toLowerCase().includes(q));
+    $('#sectitle').textContent = filter.cat === 'All' ? `Everything in Nairobi · ${list.length} items` : SECTORS.find(x => x.id === filter.cat).name;
+    $('#grid').innerHTML = list.map(i => `<article class="prod">
+      <div class="img" style="background:${i.shop.tint}" aria-hidden="true">${i.emoji}</div>
+      <h3>${i.name}</h3><span class="shopname">${i.shop.name} · ${i.shop.area}</span>${i.forWho ? `<span class="shopname">💝 For ${i.forWho}</span>` : ''}${i.contents ? `<span class="shopname">${i.contents.join(' · ')}</span>` : ''}${i.shop.months ? `<span class="tagx">🔥 ${i.shop.cat.replace(/ \(.*\)/, '')}</span>` : ''}
+      <div class="foot2"><span class="price">${kes(i.price)}</span>${qtyControl(i)}</div></article>`).join('') || '<p class="muted">Nothing matches that search yet.</p>';
+  };
+  main.querySelector('.chips').onclick = e => { const c = e.target.closest('[data-cat]'); if (!c) return; filter.cat = c.dataset.cat; main.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); render(); };
+  $('#q').oninput = e => { filter.q = e.target.value; render(); };
+  bindQty($('#grid'));
+  render();
+  let k = 0;
+  clearInterval(viewShop.t);
+  viewShop.t = setInterval(() => { const h = $('#hook'); if (!h) return clearInterval(viewShop.t); k = (k + 1) % HOOKS.length; h.textContent = HOOKS[k].h; $('#hookp').textContent = HOOKS[k].p; }, 4500);
+}
+
+// ---------- Cart & checkout ----------
+function viewCart() {
+  const u = user() || {};
+  const lines = cartLines();
+  if (!lines.length) {
+    main.innerHTML = `<section class="card narrow empty"><div>🧺</div><h1>Cart iko empty</h1><p class="muted">Ongeza vitu — mix as many shops as you like. One runner collects them all.</p><a class="btn coral" href="#shop">Start shopping 🛍️</a></section>`;
+    return;
+  }
+  const hubId = localStorage.getItem('bp-hub') || HUBS[0].id;
+  const byShop = SHOPS.map(s => ({ s, ls: lines.filter(l => ITEMS[l.itemId].shopId === s.id) })).filter(g => g.ls.length);
+  main.innerHTML = `<h1>My cart & checkout</h1>
+    <ol class="steps"><li class="on">Basket</li><li class="on">Pickup hub</li><li class="on">Pay</li></ol>
+    <div class="checkout"><div>
+      <section class="card"><h2>🛍️ Basket <small class="muted">· ${byShop.length} shop${byShop.length > 1 ? 's' : ''}</small></h2><div id="basket">
+        ${byShop.map(g => `<h3 class="muted" style="margin-top:12px">${g.s.emoji} ${g.s.name}</h3>` + g.ls.map(l => { const i = ITEMS[l.itemId]; return `
+          <div class="cline"><div class="img" style="background:${g.s.tint}" aria-hidden="true">${i.emoji}</div>
+            <div class="info"><b>${i.name}</b><small>${kes(i.price)} each</small></div>${qtyControl(i)}</div>`; }).join('')).join('')}</div></section>
+      <section class="card"><h2>📍 Choose your pickup hub</h2>
+        <div class="hubs" role="radiogroup">${HUBS.map(h => `<label class="opt"><input type="radio" name="hub" value="${h.id}" ${h.id === hubId ? 'checked' : ''}>
+          <span><b>${h.name}</b><small>👤 ${h.contact} · 🕒 ${h.hours}</small></span></label>`).join('')}</div>
+        <div id="cmap" class="map" role="region" aria-label="Map of pickup hubs"></div></section>
+      <section class="card"><h2>💳 Payment</h2><div class="hubs">
+        <label class="opt"><input type="radio" name="pay" checked><span><b>🟢 M-Pesa</b><small>Pay to Till ${APP.till} — prompt on your phone</small></span></label>
+        <label class="opt off"><input type="radio" name="pay" disabled><span><b>💳 Card</b><small>Coming soon</small></span></label></div></section>
+    </div>
+    <aside class="card" style="position:sticky;top:80px"><h2>Order summary</h2><div id="sum"></div>
+      <form id="co"><label>Your name<input name="name" required maxlength="60" autocomplete="name" value="${esc(u.name || '')}"></label>
+        <label>M-Pesa / WhatsApp number<input name="phone" required inputmode="tel" autocomplete="tel" value="${esc(u.phone || '')}" placeholder="07XX XXX XXX"></label>
+        <button class="btn coral block" id="cta">Lipa na M-Pesa</button></form><p class="muted" style="font-size:.78rem;text-align:center">🔒 You only pay once — sellers, runner and hub are all covered.</p></aside></div>`;
+  const m = drawMap($('#cmap'), { shops: [] });
+  const renderSum = () => {
+    const ls = cartLines();
+    if (!ls.length) return viewCart();
+    const q = quote(ls);
+    const diy = diyCost(q.shops), keep = Math.max(0, diy - q.runnerFee - q.serviceFee - q.hubFee);
+    $('#sum').innerHTML = `<dl class="totals"><dt>Goods</dt><dd>${kes(q.goods)}</dd><dt>Service fee</dt><dd>${kes(q.serviceFee)}</dd>
+      <dt>Runner · ${q.shops} shop${q.shops > 1 ? 's' : ''}, 1 trip</dt><dd>${kes(q.runnerFee)}</dd><dt>Hub handling</dt><dd>${kes(q.hubFee)}</dd>
+      <dt class="big">Total</dt><dd class="big">${kes(q.total)}</dd></dl>
+      <p class="save">💸 Doing this yourself ≈ ${kes(diy)} in fare & time. With BebaPoa you keep ~${kes(keep)}.</p>
+      <p class="muted" style="font-size:.82rem">➕ Need something from another shop? Same runner, same trip — just KES 80 more.</p>`;
+    $('#cta').textContent = `Lipa na M-Pesa · ${kes(q.total)}`;
+    viewCart.keep = keep;
+  };
+  bindQty($('#basket'), renderSum);
+  main.querySelectorAll('input[name=hub]').forEach(r => (r.onchange = () => { localStorage.setItem('bp-hub', r.value); const h = hubById(r.value); m.setView([h.lat, h.lng], 15); }));
+  $('#co').onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const hub = main.querySelector('input[name=hub]:checked').value;
+    try {
+      const o = await api('orders', { method: 'POST', body: { name: f.name, phone: f.phone, hubId: hub, lines: cartLines() } });
+      Object.keys(cart).forEach(k => delete cart[k]); saveCart();
+      localStorage.setItem('bp-user', JSON.stringify({ name: f.name.trim(), phone: f.phone.trim() }));
+      localStorage.setItem('bp-last', o.id);
+      localStorage.setItem('bp-saved', (+localStorage.getItem('bp-saved') || 0) + (viewCart.keep || 0));
+      location.hash = 'track/' + o.id;
+    } catch (err) { toast(err.message); }
+  };
+  renderSum();
+}
+
+// ---------- Order status ----------
 async function viewTrack(id = localStorage.getItem('bp-last') || '') {
-  main.innerHTML = `<section class="card narrow"><h1>📦 Track your order</h1>
+  main.innerHTML = `<section class="card narrow"><h1>📦 My orders</h1>
     <form id="tf" class="row"><input name="id" aria-label="Order ID" placeholder="BP-AB12C" value="${esc(id)}" required><button class="btn">Track</button></form><div id="tr"></div></section>`;
   $('#tf').onsubmit = e => { e.preventDefault(); location.hash = 'track/' + new FormData(e.target).get('id').trim().toUpperCase(); };
   if (!id) return;
   try {
     const o = await api('orders?id=' + encodeURIComponent(id));
     const steps = Object.keys(STATUS), at = steps.indexOf(o.status), hub = hubById(o.hubId);
-    $('#tr').innerHTML = `<ol class="timeline">${steps.map((s, i) => `<li class="${i <= at ? 'done' : ''}">${STATUS[s]}</li>`).join('')}</ol>
-      <h3>Shops</h3><ul class="lines">${Object.entries(o.shops).map(([sid, st]) => `<li>${shopById(sid).name}<span class="tag ${st}">${st}</span></li>`).join('')}</ul>
+    const [art, title, sub] = STATUS_COPY[o.status];
+    $('#tr').innerHTML = `<div class="status-hero"><div class="big" aria-hidden="true">${art}</div><h2>${title}</h2><p class="muted">${sub}<br>${o.id} · ${kes(o.quote.total)}</p></div>
+      ${o.status === 'placed' ? `<div class="ok"><b>Pay ${kes(o.quote.total)}</b> to M-Pesa Till <b>${APP.till}</b>, account <b>${o.id}</b>.<br><button class="btn coral" id="pay" style="margin-top:8px">I've paid (demo)</button></div>` : ''}
+      <ol class="timeline">${steps.map((s, i) => `<li class="${i <= at ? 'done' : ''}">${STATUS[s]}</li>`).join('')}</ol>
+      <h3>Shops on this errand</h3><ul class="lines">${Object.entries(o.shops).map(([sid, st]) => `<li>${shopById(sid).emoji} ${shopById(sid).name}<span class="tag ${st}">${st}</span></li>`).join('')}</ul>
+      <div id="tmap" class="map" role="region" aria-label="Errand route"></div>
       <div class="hubcard"><b>📍 ${hub.name}</b><br>👤 ${hub.contact} · 🕒 ${hub.hours}<br>
-      <a href="tel:+${hub.phone}">📞 Call hub</a> · <a target="_blank" rel="noopener" href="${mapLink(hub)}">🧭 Directions</a></div>
-      ${o.status === 'at_hub' ? `<button class="btn" id="pick">I've collected it</button>` : ''}`;
+      <a href="tel:+${hub.phone}">📞 Call hub</a> · <a target="_blank" rel="noopener" href="${waLink(hub.phone, 'Hi, about my BebaPoa order ' + o.id)}">💬 WhatsApp</a> · <a target="_blank" rel="noopener" href="${mapLink(hub)}">🧭 Directions</a></div>
+      ${o.status === 'at_hub' ? `<button class="btn coral block" id="pick">Nimechukua! I’ve collected it ✅</button>` : ''}`;
+    const stops = Object.keys(o.shops).map(shopById);
+    drawMap($('#tmap'), { shops: stops, hubs: [hub], route: [...stops, hub] });
+    $('#pay')?.addEventListener('click', async () => { try { await api('orders', { method: 'PATCH', body: { id: o.id, action: 'pay' } }); viewTrack(o.id); } catch (err) { toast(err.message); } });
     $('#pick')?.addEventListener('click', async () => { await api('orders', { method: 'PATCH', body: { id: o.id, action: 'picked_up' } }); viewTrack(o.id); });
   } catch (err) { $('#tr').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
 }
@@ -232,6 +314,8 @@ function viewBusiness() {
       <article class="card stream"><h3>6 · Seller Pro</h3><p>KES 999/month: featured listing, WhatsApp catalogue sync, sales analytics.</p></article>
       <article class="card stream"><h3>7 · Sponsored placement</h3><p>Brands pay to appear in the WhatsApp menu & app — “Today's deal at Luthuli”.</p></article>
       <article class="card stream"><h3>8 · Business accounts</h3><p>Offices, salons & schools: monthly invoice for bulk restocking, 2% extra fee.</p></article>
+      <article class="card stream"><h3>9 · Surprise Studio</h3><p>Curated gift packages (Valentine’s, Mother’s Day, birthdays, “send love home” for the diaspora) built from many shops, priced with a 15–20% curation margin.</p></article>
+      <article class="card stream"><h3>10 · Seasonal pop-ups</h3><p>Christmas, back-to-school, Eid, Diwali, rains: time-limited shelves with a peak-season service fee.</p></article>
     </div>
     <h2>Unit economics – one 4-shop order</h2>
     <dl class="totals wide"><dt>Customer pays</dt><dd>${kes(sample.total)}</dd><dt>Sellers receive</dt><dd>${kes(sample.sellerPayout)}</dd>
@@ -271,15 +355,17 @@ function viewApp() {
 }
 
 // ---------- Router ----------
-const views = { shop: viewShop, track: viewTrack, map: viewMap, seller: viewSeller, runner: viewRunner, whatsapp: viewWhatsApp, business: viewBusiness, app: viewApp };
+const views = { welcome: viewWelcome, cart: viewCart, shop: viewShop, track: viewTrack, map: viewMap, seller: viewSeller, runner: viewRunner, whatsapp: viewWhatsApp, business: viewBusiness, app: viewApp };
 function route() {
   const [name, arg] = location.hash.slice(1).split('/');
   if (name === 'main') return main.focus();
-  const view = views[name] || viewShop;
+  const first = !name && !user() && !localStorage.getItem("bp-seen");
+  const view = first ? viewWelcome : views[name] || viewShop;
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + (views[name] ? name : 'shop') ? 'page' : 'false'));
   Promise.resolve(view(arg && decodeURIComponent(arg))).catch(err => toast(err.message));
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
+saveCart();
 route();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');

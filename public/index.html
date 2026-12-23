@@ -5,29 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>BebaPoa – Shop many shops, collect at one spot</title>
   <meta name="description" content="BebaPoa: buy from many Nairobi shops in one order, one runner collects everything, you pick up at one hub. Works on WhatsApp.">
-  <meta name="theme-color" content="#0B6E4F">
+  <meta name="theme-color" content="#1E3A5F">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="BebaPoa">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
-    <a href="#shop" class="logo" aria-label="BebaPoa home"><img src="/icon.svg" alt="" width="34" height="34"> Beba<span>Poa</span></a>
+    <a href="#shop" class="logo" aria-label="BebaPoa home"><img src="/icon.svg" alt="" width="36" height="36"> beba<span>poa</span></a>
     <nav aria-label="Main">
-      <a href="#shop">🛒 Shop</a>
-      <a href="#track">📦 Track</a>
-      <a href="#map">🗺️ Hubs</a>
-      <a href="#whatsapp">💬 WhatsApp</a>
-      <a href="#seller">🏪 Sellers</a>
-      <a href="#runner">🏍️ Runners</a>
-      <a href="#business">📈 Business</a>
-      <a href="#app">📲 Get app</a>
+      <a href="#shop"><b aria-hidden="true">🏠</b>Home</a>
+      <a href="#map"><b aria-hidden="true">📍</b>Hubs</a>
+      <a href="#track"><b aria-hidden="true">📦</b>Orders</a>
+      <a href="/just-saying.html"><b aria-hidden="true">▶️</b>How it works</a>
+      <a href="#whatsapp"><b aria-hidden="true">💬</b>WhatsApp</a>
+      <a href="#seller"><b aria-hidden="true">🏪</b>Sellers</a>
+      <a href="#runner"><b aria-hidden="true">🏍️</b>Runners</a>
+      <a href="#business"><b aria-hidden="true">📈</b>Business</a>
+      <a href="#app"><b aria-hidden="true">📲</b>Get app</a>
     </nav>
+    <a href="#cart" class="cartbtn" aria-label="Cart">🛒 Cart <output id="cartcount">0</output></a>
   </header>
   <div id="banner" class="banner" hidden></div>
   <main id="main" tabindex="-1"></main>

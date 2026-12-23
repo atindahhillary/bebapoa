@@ -1,6 +1,8 @@
 // Shared by the browser and the API: catalogue, collection hubs and pricing.
 // shortcut: catalogue is seed data in code; move to the database once sellers self-onboard.
 
+import { RESEARCH_SHOPS, SEASONAL_SHOPS, GIFT_SHOP } from './catalogue.js';
+
 export const APP = { name: 'BebaPoa', tagline: 'Shop many shops. Collect at one spot.', till: '000000' };
 
 export const HUBS = [
@@ -12,19 +14,40 @@ export const HUBS = [
 ];
 
 export const SHOPS = [
-  { id: 'L', name: 'Luthuli Tech Spot', area: 'Luthuli Ave', lat: -1.2843, lng: 36.8275, phone: '254700000201',
-    items: [['Phone charger (Type-C)', 650], ['Earphones', 450], ['Power bank 10,000mAh', 1800], ['HDMI cable', 500]] },
-  { id: 'R', name: 'River Road Prints', area: 'River Road', lat: -1.2830, lng: 36.8290, phone: '254700000202',
-    items: [['Business cards (100)', 1200], ['A4 flyers (50)', 1500], ['Rubber stamp', 900], ['Banner 2x1m', 2500]] },
-  { id: 'B', name: 'Biashara Fabrics', area: 'Biashara St', lat: -1.2820, lng: 36.8230, phone: '254700000203',
-    items: [['Kitenge (6 yards)', 1400], ['Maasai shuka', 800], ['Curtain fabric (m)', 600], ['Kikoi', 700]] },
-  { id: 'M', name: 'Marikiti Fresh', area: 'Marikiti Market', lat: -1.2878, lng: 36.8305, phone: '254700000204',
-    items: [['Sukuma wiki (bunch)', 30], ['Tomatoes (1kg)', 120], ['Onions (1kg)', 110], ['Avocado (5)', 150]] },
-  { id: 'G', name: 'Gikomba Mitumba Plug', area: 'Gikomba', lat: -1.2840, lng: 36.8420, phone: '254700000205',
-    items: [['Denim jacket', 900], ['Sneakers', 1500], ['Shirt', 400], ['Handbag', 700]] },
-  { id: 'K', name: 'Kamukunji Hardware', area: 'Kamukunji', lat: -1.2860, lng: 36.8400, phone: '254700000206',
-    items: [['Padlock', 450], ['Sufuria set', 2200], ['Jerrican 20L', 350], ['Extension cable', 750]] },
-].map(s => ({ ...s, items: s.items.map(([name, price], i) => ({ id: `${s.id}${i + 1}`, name, price, shopId: s.id })) }));
+  { id: 'L', sector: 'tech', name: 'Luthuli Tech Spot', cat: 'Electronics', emoji: '🔌', tint: '#E8F0FF', area: 'Luthuli Ave', lat: -1.2843, lng: 36.8275, phone: '254700000201',
+    items: [['Phone charger (Type-C)', 650, '🔌'], ['Earphones', 450, '🎧'], ['Power bank 10,000mAh', 1800, '🔋'], ['HDMI cable', 500, '📺']] },
+  { id: 'R', sector: 'office', name: 'River Road Prints', cat: 'Printing', emoji: '🖨️', tint: '#FFF1E6', area: 'River Road', lat: -1.2830, lng: 36.8290, phone: '254700000202',
+    items: [['Business cards (100)', 1200, '💳'], ['A4 flyers (50)', 1500, '📄'], ['Rubber stamp', 900, '🔖'], ['Banner 2x1m', 2500, '🪧']] },
+  { id: 'B', sector: 'fashion', name: 'Biashara Fabrics', cat: 'Fabrics', emoji: '🧵', tint: '#FCE8F3', area: 'Biashara St', lat: -1.2820, lng: 36.8230, phone: '254700000203',
+    items: [['Kitenge (6 yards)', 1400, '👗'], ['Maasai shuka', 800, '🧣'], ['Curtain fabric (m)', 600, '🪟'], ['Kikoi', 700, '🩳']] },
+  { id: 'M', sector: 'food', name: 'Marikiti Fresh', cat: 'Fresh food', emoji: '🥬', tint: '#E7F7EC', area: 'Marikiti Market', lat: -1.2878, lng: 36.8305, phone: '254700000204',
+    items: [['Sukuma wiki (bunch)', 30, '🥬'], ['Tomatoes (1kg)', 120, '🍅'], ['Onions (1kg)', 110, '🧅'], ['Avocado (5)', 150, '🥑']] },
+  { id: 'G', sector: 'fashion', name: 'Gikomba Mitumba Plug', cat: 'Fashion', emoji: '👟', tint: '#EEE9FF', area: 'Gikomba', lat: -1.2840, lng: 36.8420, phone: '254700000205',
+    items: [['Denim jacket', 900, '🧥'], ['Sneakers', 1500, '👟'], ['Shirt', 400, '👕'], ['Handbag', 700, '👜']] },
+  { id: 'K', sector: 'home', name: 'Kamukunji Hardware', cat: 'Hardware', emoji: '🔧', tint: '#FFF7D6', area: 'Kamukunji', lat: -1.2860, lng: 36.8400, phone: '254700000206',
+    items: [['Padlock', 450, '🔒'], ['Sufuria set', 2200, '🍲'], ['Jerrican 20L', 350, '🛢️'], ['Extension cable', 750, '🔌']] },
+  ...RESEARCH_SHOPS, ...SEASONAL_SHOPS, GIFT_SHOP,
+].map((s, n) => ({ phone: `2547000${String(210 + n).padStart(5, '0')}`, ...s,
+  items: s.items.map(([name, price, emoji, forWho, contents], i) => ({ id: `${s.id}${i + 1}`, name, price, emoji, forWho, contents, shopId: s.id })) }));
+
+// Browse by sector, not by 49 shops.
+export const SECTORS = [
+  { id: 'seasonal', name: 'In season', emoji: '🔥' },
+  { id: 'gifts', name: 'Surprises & gifts', emoji: '🎁' },
+  { id: 'food', name: 'Food & groceries', emoji: '🥬' },
+  { id: 'tech', name: 'Phones & electronics', emoji: '🔌' },
+  { id: 'fashion', name: 'Fashion & fabrics', emoji: '👗' },
+  { id: 'beauty', name: 'Beauty & hair', emoji: '💄' },
+  { id: 'home', name: 'Home, hardware & gas', emoji: '🏠' },
+  { id: 'kids', name: 'Baby, school & books', emoji: '🎒' },
+  { id: 'office', name: 'Print & office', emoji: '🖨️' },
+  { id: 'health', name: 'Pharmacy (OTC)', emoji: '💊' },
+  { id: 'auto', name: 'Auto spares', emoji: '🚗' },
+];
+
+// Seasonal pop-ups show only in their months; everything else is always on.
+export const inSeason = (shop, month = new Date().getMonth()) => !shop.months || shop.months.includes(month);
+export const sectorShops = (sectorId, month) => SHOPS.filter(s => s.sector === sectorId && inSeason(s, month));
 
 export const RUNNERS = [
   { id: 'r1', name: 'Brian (boda)', phone: '254700000301' },

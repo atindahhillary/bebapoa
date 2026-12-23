@@ -49,6 +49,7 @@ test('order lifecycle enforces the right order of steps', () => {
 
 test('parseCart reads WhatsApp shorthand', () => {
   assert.deepEqual(parseCart('l1x2, m2 , B1 x 3, zz9'), [{ itemId: 'L1', qty: 2 }, { itemId: 'M2', qty: 1 }, { itemId: 'B1', qty: 3 }]);
+  assert.deepEqual(parseCart('sp12, FP2x3'), [{ itemId: 'SP12', qty: 1 }, { itemId: 'FP2', qty: 3 }]);
 });
 
 test('WhatsApp bot: customer, seller and runner complete an errand', async () => {
@@ -56,8 +57,14 @@ test('WhatsApp bot: customer, seller and runner complete an errand', async () =>
   let s = {};
   const say = async (who, text) => { const r = await handle({ ...who, text }, who === cust ? s : {}); if (who === cust) s = r.session; return r.replies.join('\n'); };
   assert.match(await say(cust, 'hi'), /Karibu/);
-  assert.match(await say(cust, '1'), /Luthuli Tech Spot/);
-  assert.match(await say(cust, 'L1x2, B1'), /2 shop/);
+  assert.match(await say(cust, '1'), /Phones & electronics/);
+  assert.match(await say(cust, 'done'), /empty/);
+  let browsed = '';
+  for (let n = 1; n <= 11 && !browsed.includes('Luthuli Tech Spot'); n++) browsed = await say(cust, String(n));
+  assert.match(browsed, /L1 Phone charger/);
+  assert.match(await say(cust, 'L1x2'), /1 shop/);
+  assert.match(await say(cust, 'B1'), /2 shop.*\n.*one runner/);
+  assert.match(await say(cust, 'done'), /Where will you collect/);
   assert.match(await say(cust, '2'), /name/);
   assert.match(await say(cust, 'Amina'), /Total/);
   const placed = await say(cust, 'yes');

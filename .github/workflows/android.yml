@@ -19,6 +19,9 @@ jobs:
       - run: npm test
       - run: npm i --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
       - run: npx cap add android
+      - name: App icon from assets/icon-only.png
+        continue-on-error: true # never block the APK on icon generation
+        run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#1E3A5F' --splashBackgroundColor '#1E3A5F'
       - run: cd android && ./gradlew assembleDebug --no-daemon
       - name: Publish APK
         env: { GH_TOKEN: "${{ github.token }}" }

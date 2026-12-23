@@ -1,12 +1,17 @@
 // WhatsApp conversation brain for customers, sellers and runners.
 // handle() returns the replies; the caller sends them (real WhatsApp or the web simulator).
-import { SHOPS, HUBS, ITEMS, RUNNERS, STATUS, APP, quote, kes, mapLink } from '../public/core.js';
+import { SHOPS, HUBS, ITEMS, RUNNERS, STATUS, APP, SECTORS, sectorShops, quote, kes, mapLink } from '../public/core.js';
 import { createOrder, getOrder, act, placedMsg } from './_orders.js';
 
-const MENU = `Karibu ${APP.name}! 👋 ${APP.tagline}\n\n1️⃣ Order from many shops\n2️⃣ Track an order\n3️⃣ Collection hubs near you\n4️⃣ Sell on ${APP.name}\n5️⃣ Become a runner\n\nReply with a number. Send 0 anytime for this menu.`;
+const MENU = `Niaje! 👋 Karibu ${APP.name} — errands zimeisha.\n${APP.tagline}\n\n1️⃣ Shop from many shops\n2️⃣ Track an order\n3️⃣ Collection hubs near you\n4️⃣ Sell on ${APP.name}\n5️⃣ Become a runner\n\nReply with a number. Send 0 anytime for this menu.`;
 
-const CATALOG = SHOPS.map(s => `*${s.name}* (${s.area})\n` + s.items.map(i => `${i.id} ${i.name} – ${kes(i.price)}`).join('\n')).join('\n\n')
-  + `\n\nReply with codes and quantities, e.g. *L1x2, M2, B1x3*`;
+// Sectors that have shops open this month (seasonal pop-ups come and go).
+const liveSectors = () => SECTORS.filter(x => sectorShops(x.id).length);
+const sectorMenu = () => '🛒 What are we getting today? Pick a category:\n\n' + liveSectors().map((x, i) => `${i + 1}. ${x.emoji} ${x.name}`).join('\n')
+  + '\n\nMix as many shops as you like — one runner collects everything. Send *DONE* when your cart is ready.';
+const sectorList = sec => sectorShops(sec.id).map(s => `*${s.emoji} ${s.name}* (${s.area})\n` + s.items.map(i => `${i.id} ${i.name} – ${kes(i.price)}${i.forWho ? ` _(${i.forWho})_` : ''}`).join('\n')).join('\n\n')
+  + `\n\nReply with codes & quantities, e.g. *${sectorShops(sec.id)[0].items[0].id}x2*. Send 0 for the main menu, or another category number.`;
+const cartSummary = lines => { const q = quote(lines); return `🛒 Cart: ${lines.reduce((t, l) => t + l.qty, 0)} item(s) from ${q.shops} shop(s) · ${kes(q.goods)}`; };
 
 const HUB_LIST = HUBS.map((h, i) => `${i + 1}. ${h.name} – ${h.hours}`).join('\n');
 
@@ -14,7 +19,7 @@ const HUB_DETAILS = HUBS.map(h => `📍 *${h.name}*\nContact: ${h.contact} (+${h
 
 export function parseCart(text) {
   const lines = [];
-  for (const [, code, qty] of String(text).toUpperCase().matchAll(/\b([A-Z]\d)\s*(?:X\s*(\d{1,2}))?\b/g)) {
+  for (const [, code, qty] of String(text).toUpperCase().matchAll(/\b([A-Z]{1,2}\d{1,2})\s*(?:X\s*(\d{1,2}))?\b/g)) {
     if (ITEMS[code]) lines.push({ itemId: code, qty: Number(qty || 1) });
   }
   return lines;
@@ -36,7 +41,7 @@ export async function handle({ from, phone = from, text }, session = {}) {
     const r = await act(m[1], 'ready', shop.id);
     return done(r.error ? `⚠️ ${r.error}` : `👍 Marked ready. A runner will pick up ${m[1]} soon.`);
   }
-  if ((m = up.match(/^(ACCEPT|HUB)\s+(BP-\w+)$/)) || (m = up.match(/^(GOT)\s+(BP-\w+)\s+([A-Z])$/))) {
+  if ((m = up.match(/^(ACCEPT|HUB)\s+(BP-\w+)$/)) || (m = up.match(/^(GOT)\s+(BP-\w+)\s+([A-Z]{1,2})$/))) {
     if (!runner) return done('This command is for registered runners.');
     const [, cmd, id, shopId] = m;
     const r = await act(id, { ACCEPT: 'accept', HUB: 'at_hub', GOT: 'collected' }[cmd], cmd === 'ACCEPT' ? runner.id : shopId);
@@ -44,7 +49,7 @@ export async function handle({ from, phone = from, text }, session = {}) {
     if (cmd === 'ACCEPT') {
       const stops = Object.keys(r.order.shops).map(id => SHOPS.find(s => s.id === id)).map(s => `• ${s.id}: ${s.name}, ${s.area} ${mapLink(s)}`).join('\n');
       const hub = HUBS.find(h => h.id === r.order.hubId);
-      return done(`Job ${id} is yours 🏍️\nStops:\n${stops}\nDrop at: ${hub.name} ${mapLink(hub)}\nAfter each shop reply GOT ${id} <shop letter>. At the hub reply HUB ${id}.`);
+      return done(`Job ${id} is yours 🏍️\nStops:\n${stops}\nDrop at: ${hub.name} ${mapLink(hub)}\nAfter each shop reply GOT ${id} <shop code>. At the hub reply HUB ${id}.`);
     }
     return done(`✅ Updated ${id}: ${STATUS[r.order.status]}`);
   }
@@ -57,18 +62,28 @@ export async function handle({ from, phone = from, text }, session = {}) {
 
   switch (session.step) {
     case 'menu':
-      if (t === '1') return done(['🛒 Pick from any shops — one runner collects everything:', CATALOG], { step: 'items' });
+      if (t === '1') return done(sectorMenu(), { step: 'items', lines: [] });
       if (t === '2') return done('Send your order ID, e.g. BP-AB12C');
       if (t === '3') return done(HUB_DETAILS);
       if (t === '4') return done(`Sell on ${APP.name}: list your shop free, pay only 3% per sale. Orders arrive here on WhatsApp — reply READY when packed. Register: ${process.env.PUBLIC_URL || ''}/#seller`);
       if (t === '5') return done(`Runners earn per errand (multi-shop trips pay more) and get paid via M-Pesa daily. Register: ${process.env.PUBLIC_URL || ''}/#runner`);
       return done(MENU);
     case 'items': {
-      const lines = parseCart(t);
-      if (!lines.length) return done('I could not read any item codes 🤔 Try e.g. *L1x2, M2*');
-      const q = quote(lines);
-      const list = lines.map(l => `• ${l.qty} x ${ITEMS[l.itemId].name}`).join('\n');
-      return done(`${list}\nGoods: ${kes(q.goods)} from ${q.shops} shop(s)\n\nWhere will you collect?\n${HUB_LIST}\n\nReply with the hub number.`, { step: 'hub', lines });
+      const cart = session.lines || [];
+      if (/^(DONE|CHECKOUT|MALIZA|NIMEMALIZA)$/.test(up)) {
+        if (!cart.length) return done('Cart iko empty 🧺 Send item codes first, e.g. *L1x2*.');
+        const list = cart.map(l => `• ${l.qty} x ${ITEMS[l.itemId].name}`).join('\n');
+        return done(`${list}\n${cartSummary(cart)}\n\n📍 Where will you collect?\n${HUB_LIST}\n\nReply with the hub number.`, { ...session, step: 'hub' });
+      }
+      const sec = /^\d{1,2}$/.test(t) && liveSectors()[Number(t) - 1];
+      if (sec) return done(sectorList(sec));
+      const add = parseCart(t);
+      if (!add.length) return done('Sijaelewa 🤔 Send item codes like *L1x2, M2*, a category number, or DONE.');
+      const lines = cart.map(l => ({ ...l }));
+      for (const a of add) { const prev = lines.find(l => l.itemId === a.itemId); prev ? (prev.qty += a.qty) : lines.push(a); }
+      if (lines.length > 30) return done('Max 30 different items per errand. Send DONE to checkout.');
+      const shops = quote(lines).shops;
+      return done(`Added ✅ ${add.map(a => `${a.qty} x ${ITEMS[a.itemId].name}`).join(', ')}\n${cartSummary(lines)}\n${shops > 1 ? '💡 Still one runner, one trip.' : '➕ Add another shop for just KES 80 more.'}\n\nSend more codes, a category number, or *DONE* to checkout.`, { ...session, lines });
     }
     case 'hub': {
       const hub = HUBS[Number(t) - 1];
