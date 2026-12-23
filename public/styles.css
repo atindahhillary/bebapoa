@@ -217,3 +217,9 @@ body.hidebubble .howbubble { display: none; }
 @media (min-width: 861px) { .paybar { display: none; } }
 @media (max-width: 860px) { .checkout { margin-bottom: 70px; } }
 body.scrolled .howbubble { padding: 6px; } body.scrolled .howbubble .txt { display: none; }
+
+/* Nairobi street video background: opacity follows scroll progress (--p set in app.js) */
+.citybg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none; opacity: calc(var(--p, 0) * .45); }
+body:has(#howdlg[open]) .citybg { visibility: hidden; }
+.foot { width: fit-content; max-width: calc(100% - 36px); margin: 0 auto 24px; padding: 10px 18px; border-radius: 999px; background: rgba(255,255,255,.88); color: var(--ink); }
+@media (max-width: 860px) { .foot { margin-bottom: 110px; padding: 10px 16px; } }
