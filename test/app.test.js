@@ -104,3 +104,36 @@ test('HTTP API: create, list hides phone, webhook auth', async () => {
   assert.equal((await POST(new Request('http://x/api/whatsapp', { method: 'POST', body: payload, headers: { 'x-hub-signature-256': sig } }))).status, 200);
   delete process.env.WHATSAPP_APP_SECRET;
 });
+
+test('M-Pesa Daraja: STK push, forged and short callbacks rejected, real one marks paid', async () => {
+  const { timestamp } = await import('../api/_mpesa.js');
+  assert.equal(timestamp(new Date('2026-01-01T21:30:05Z')), '20260102003005'); // Nairobi time
+  const env = { MPESA_CONSUMER_KEY: 'k', MPESA_CONSUMER_SECRET: 's', MPESA_SHORTCODE: '174379', MPESA_PASSKEY: 'p', MPESA_CALLBACK_SECRET: 'cbsecret' };
+  Object.assign(process.env, env);
+  const realFetch = globalThis.fetch, sent = [];
+  globalThis.fetch = async (url, opts) => {
+    if (url.includes('/oauth/')) return Response.json({ access_token: 'T', expires_in: '3599' });
+    sent.push(JSON.parse(opts.body));
+    return Response.json({ ResponseCode: '0', CheckoutRequestID: 'ws_CO_1' });
+  };
+  try {
+    const o = await (await call('POST', 'orders', { name: 'Wanjiru', phone: '0712345678', hubId: 'kencom', lines: [{ itemId: 'L1', qty: 1 }] })).json();
+    assert.equal((await call('PATCH', 'orders', { id: o.id, action: 'pay' })).status, 403); // no free "I've paid" once live
+    assert.equal((await call('POST', 'mpesa', { id: o.id })).status, 200);
+    assert.equal(sent[0].PhoneNumber, '254712345678');
+    assert.equal(sent[0].Amount, Math.ceil(o.quote.total));
+    assert.match(sent[0].CallBackURL, /\/api\/mpesacb\?k=cbsecret$/);
+    const cb = (amount, k = 'cbsecret') => GET(new Request('http://x/api/mpesacb?k=' + k, { method: 'POST', body: JSON.stringify({ Body: { stkCallback: {
+      CheckoutRequestID: 'ws_CO_1', ResultCode: 0, ResultDesc: 'ok', CallbackMetadata: { Item: [{ Name: 'Amount', Value: amount }, { Name: 'MpesaReceiptNumber', Value: 'TLX123' }] } } } }) }));
+    assert.equal((await cb(o.quote.total, 'guess')).status, 403);
+    await cb(1);
+    assert.equal((await (await call('GET', 'mpesa?id=' + o.id)).json()).status, 'failed');
+    assert.equal((await call('POST', 'mpesa', { id: o.id })).status, 200); // retry
+    await cb(Math.ceil(o.quote.total));
+    assert.deepEqual(await (await call('GET', 'mpesa?id=' + o.id)).json(), { status: 'paid', message: null, receipt: 'TLX123' });
+    assert.equal((await (await call('GET', 'orders?id=' + o.id)).json()).status, 'paid');
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k in env) delete process.env[k];
+  }
+});

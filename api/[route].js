@@ -3,8 +3,10 @@
 import * as orders from './_routes/orders.js';
 import * as whatsapp from './_routes/whatsapp.js';
 import * as chat from './_routes/chat.js';
+import * as mpesa from './_routes/mpesa.js';
+import * as mpesacb from './_routes/mpesacb.js';
 
-const routes = { orders, whatsapp, chat };
+const routes = { orders, whatsapp, chat, mpesa, mpesacb };
 
 async function dispatch(req) {
   const name = new URL(req.url).pathname.split('/').filter(Boolean).pop();

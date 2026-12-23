@@ -268,6 +268,7 @@ function viewCart() {
       localStorage.setItem('bp-user', JSON.stringify({ name: f.name.trim(), phone: f.phone.trim() }));
       localStorage.setItem('bp-last', o.id);
       localStorage.setItem('bp-saved', (+localStorage.getItem('bp-saved') || 0) + (viewCart.keep || 0));
+      await api('mpesa', { method: 'POST', body: { id: o.id } }).then(() => toast('📲 Check your phone — enter your M-Pesa PIN'), err => err.message.includes('not set up') || toast(err.message));
       location.hash = 'track/' + o.id;
     } catch (err) { toast(err.message); }
   };
@@ -285,7 +286,10 @@ async function viewTrack(id = localStorage.getItem('bp-last') || '') {
     const steps = Object.keys(STATUS), at = steps.indexOf(o.status), hub = hubById(o.hubId);
     const [art, title, sub] = STATUS_COPY[o.status];
     $('#tr').innerHTML = `<div class="status-hero"><div class="big" aria-hidden="true">${art}</div><h2>${title}</h2><p class="muted">${sub}<br>${o.id} · ${kes(o.quote.total)}</p></div>
-      ${o.status === 'placed' ? `<div class="ok"><b>Pay ${kes(o.quote.total)}</b> to M-Pesa Till <b>${APP.till}</b>, account <b>${o.id}</b>.<br><button class="btn coral" id="pay" style="margin-top:8px">I've paid (demo)</button></div>` : ''}
+      ${o.status === 'placed' ? (o.mpesaLive
+        ? `<form class="ok" id="stk"><b>Lipa ${kes(o.quote.total)} na M-Pesa</b><p id="stkmsg" role="status" aria-live="polite">We send a prompt to your phone — enter your PIN to pay.</p>
+            <div class="row"><input name="phone" inputmode="tel" aria-label="M-Pesa number" placeholder="Other M-Pesa number (optional)"><button class="btn mpesa">Send M-Pesa prompt</button></div></form>`
+        : `<div class="ok"><b>Pay ${kes(o.quote.total)}</b> to M-Pesa Till <b>${APP.till}</b>, account <b>${o.id}</b>.<br><button class="btn coral" id="pay" style="margin-top:8px">I've paid (demo)</button></div>`) : ''}
       <ol class="timeline">${steps.map((s, i) => `<li class="${i <= at ? 'done' : ''}">${STATUS[s]}</li>`).join('')}</ol>
       <h3>Shops on this errand</h3><ul class="lines">${Object.entries(o.shops).map(([sid, st]) => `<li>${shopById(sid).emoji} ${shopById(sid).name}<span class="tag ${st}">${st}</span></li>`).join('')}</ul>
       <div id="tmap" class="map" role="region" aria-label="Errand route"></div>
@@ -295,6 +299,22 @@ async function viewTrack(id = localStorage.getItem('bp-last') || '') {
     const stops = Object.keys(o.shops).map(shopById);
     drawMap($('#tmap'), { shops: stops, hubs: [hub], route: [...stops, hub] });
     $('#pay')?.addEventListener('click', async () => { try { await api('orders', { method: 'PATCH', body: { id: o.id, action: 'pay' } }); viewTrack(o.id); } catch (err) { toast(err.message); } });
+    if ($('#stk')) {
+      const msg = t => ($('#stkmsg').textContent = t);
+      const poll = async (n = 0, run = n ? viewTrack.run : (viewTrack.run = (viewTrack.run || 0) + 1)) => {
+        if (!$('#stk') || n > 30 || run !== viewTrack.run) return; // left the page, or ~2.5 min with no answer
+        const s = await api('mpesa?id=' + encodeURIComponent(o.id)).catch(() => ({ status: 'pending' }));
+        if (s.status === 'paid') { toast('✅ Malipo yamefika! Payment received'); return viewTrack(o.id); }
+        if (s.status === 'failed') return msg(`❌ ${s.message || 'Payment not completed'}. Tap to try again.`);
+        if (s.status === 'pending') { msg('📲 Prompt sent — enter your M-Pesa PIN on your phone…'); setTimeout(() => poll(n + 1, run), 5000); }
+      };
+      $('#stk').onsubmit = async e => {
+        e.preventDefault();
+        const phone = new FormData(e.target).get('phone').trim();
+        try { await api('mpesa', { method: 'POST', body: { id: o.id, ...(phone && { phone }) } }); poll(); } catch (err) { msg('⚠️ ' + err.message); }
+      };
+      poll();
+    }
     $('#pick')?.addEventListener('click', async () => { await api('orders', { method: 'PATCH', body: { id: o.id, action: 'picked_up' } }); viewTrack(o.id); });
   } catch (err) { $('#tr').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
 }

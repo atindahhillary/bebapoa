@@ -41,9 +41,16 @@ npx vercel dev      # http://localhost:3000
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Meta WhatsApp Cloud API – sending messages |
 | `WHATSAPP_VERIFY_TOKEN` | Any secret string; use it when registering the webhook `https://<domain>/api/whatsapp` |
 | `WHATSAPP_APP_SECRET` | Rejects forged webhooks (signature check) |
-| `PUBLIC_URL` | Site URL used in bot links |
+| `PUBLIC_URL` | Site URL used in bot links and the M-Pesa callback |
+| `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET` | Daraja app keys (developer.safaricom.co.ke → My Apps) |
+| `MPESA_SHORTCODE`, `MPESA_PASSKEY` | Paybill (or Buy Goods store number) and its Lipa na M-Pesa Online passkey. Sandbox: `174379` + the test passkey on the Daraja simulator page |
+| `MPESA_TILL` | Only for Buy Goods: the till number customers pay to |
+| `MPESA_CALLBACK_SECRET` | Any long random string; Safaricom calls `/api/mpesacb?k=<it>` |
+| `MPESA_ENV` | `production` for real money; anything else uses the sandbox |
 
-Before real money: add phone OTP login for seller/runner dashboards, M-Pesa Daraja STK push + callback that calls `act(id, 'pay')`, and replace the seed shops, hubs and phone numbers (placeholders `2547000000xx`) in `public/core.js`.
+**M-Pesa:** with all five `MPESA_*` keys set, checkout sends an STK prompt to the customer's phone. The order is marked paid only by Safaricom's callback, or by the app asking Safaricom directly while the customer waits, and the "I've paid (demo)" button is switched off. Without the keys the site stays in demo mode.
+
+Before real money: add phone OTP login for seller/runner dashboards, Upstash (so the M-Pesa callback finds orders across serverless instances), and replace the seed shops, hubs and phone numbers (placeholders `2547000000xx`) in `public/core.js`.
 
 ## Apps
 
