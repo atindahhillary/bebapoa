@@ -17,7 +17,7 @@ export async function POST(req) {
   if (o.mpesa?.status === 'pending' && Date.now() - o.mpesa.at < 30e3) return json({ error: 'Prompt already sent — check your phone' }, 429);
   const payer = phone ? normPhone(phone) : o.customer.phone;
   if (!payer) return json({ error: 'Enter a valid Safaricom number' }, 400);
-  const base = process.env.PUBLIC_URL || new URL(req.url).origin;
+  const base = process.env.PUBLIC_URL.replace(/\/$/, '');
   const r = await stkPush({ phone: payer, amount: o.quote.total, ref: o.id, callbackUrl: `${base}/api/mpesacb?k=${encodeURIComponent(process.env.MPESA_CALLBACK_SECRET)}` });
   if (r.error) return json({ error: r.error }, 502);
   o.mpesa = { checkoutId: r.checkoutId, status: 'pending', at: Date.now() };

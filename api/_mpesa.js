@@ -1,11 +1,12 @@
 // Safaricom Daraja: Lipa na M-Pesa Online (STK Push) + status query.
 // Env: MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET, MPESA_SHORTCODE, MPESA_PASSKEY, MPESA_CALLBACK_SECRET,
+// PUBLIC_URL (callback base; never taken from the request, so the secret can't be sent elsewhere),
 // optional MPESA_ENV=production (default sandbox), MPESA_TILL (Buy Goods: shortcode = store number, till = PartyB).
 const env = () => process.env;
 const host = () => (env().MPESA_ENV === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke');
 
 export const mpesaReady = () =>
-  ['MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'MPESA_CALLBACK_SECRET'].every(k => env()[k]);
+  ['MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'MPESA_CALLBACK_SECRET', 'PUBLIC_URL'].every(k => env()[k]);
 
 const tok = globalThis.__bpMpesaTok ??= { value: null, until: 0 };
 async function token() {

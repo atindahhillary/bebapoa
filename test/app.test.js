@@ -108,7 +108,7 @@ test('HTTP API: create, list hides phone, webhook auth', async () => {
 test('M-Pesa Daraja: STK push, forged and short callbacks rejected, real one marks paid', async () => {
   const { timestamp } = await import('../api/_mpesa.js');
   assert.equal(timestamp(new Date('2026-01-01T21:30:05Z')), '20260102003005'); // Nairobi time
-  const env = { MPESA_CONSUMER_KEY: 'k', MPESA_CONSUMER_SECRET: 's', MPESA_SHORTCODE: '174379', MPESA_PASSKEY: 'p', MPESA_CALLBACK_SECRET: 'cbsecret' };
+  const env = { MPESA_CONSUMER_KEY: 'k', MPESA_CONSUMER_SECRET: 's', MPESA_SHORTCODE: '174379', MPESA_PASSKEY: 'p', MPESA_CALLBACK_SECRET: 'cbsecret', PUBLIC_URL: 'https://bp.test' };
   Object.assign(process.env, env);
   const realFetch = globalThis.fetch, sent = [];
   globalThis.fetch = async (url, opts) => {
@@ -122,7 +122,7 @@ test('M-Pesa Daraja: STK push, forged and short callbacks rejected, real one mar
     assert.equal((await call('POST', 'mpesa', { id: o.id })).status, 200);
     assert.equal(sent[0].PhoneNumber, '254712345678');
     assert.equal(sent[0].Amount, Math.ceil(o.quote.total));
-    assert.match(sent[0].CallBackURL, /\/api\/mpesacb\?k=cbsecret$/);
+    assert.equal(sent[0].CallBackURL, 'https://bp.test/api/mpesacb?k=cbsecret');
     const cb = (amount, k = 'cbsecret') => GET(new Request('http://x/api/mpesacb?k=' + k, { method: 'POST', body: JSON.stringify({ Body: { stkCallback: {
       CheckoutRequestID: 'ws_CO_1', ResultCode: 0, ResultDesc: 'ok', CallbackMetadata: { Item: [{ Name: 'Amount', Value: amount }, { Name: 'MpesaReceiptNumber', Value: 'TLX123' }] } } } }) }));
     assert.equal((await cb(o.quote.total, 'guess')).status, 403);

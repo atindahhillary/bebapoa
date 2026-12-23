@@ -48,7 +48,7 @@ npx vercel dev      # http://localhost:3000
 | `MPESA_CALLBACK_SECRET` | Any long random string; Safaricom calls `/api/mpesacb?k=<it>` |
 | `MPESA_ENV` | `production` for real money; anything else uses the sandbox |
 
-**M-Pesa:** with all five `MPESA_*` keys set, checkout sends an STK prompt to the customer's phone. The order is marked paid only by Safaricom's callback, or by the app asking Safaricom directly while the customer waits, and the "I've paid (demo)" button is switched off. Without the keys the site stays in demo mode.
+**M-Pesa:** with `PUBLIC_URL` and the five required `MPESA_*` keys set, checkout sends an STK prompt to the customer's phone. The order is marked paid only by Safaricom's callback, or by the app asking Safaricom directly while the customer waits, and the "I've paid (demo)" button is switched off. Without the keys the site stays in demo mode.
 
 Before real money: add phone OTP login for seller/runner dashboards, Upstash (so the M-Pesa callback finds orders across serverless instances), and replace the seed shops, hubs and phone numbers (placeholders `2547000000xx`) in `public/core.js`.
 
