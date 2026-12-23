@@ -413,16 +413,17 @@ howDlg.addEventListener('cancel', e => { e.preventDefault(); closeHow(); });
 howDlg.addEventListener('click', e => { if (e.target === howDlg) closeHow(); });
 document.addEventListener('click', e => { if (e.target.closest('a[href="/just-saying.html"]')) { e.preventDefault(); openHow(); } });
 document.body.classList.toggle('howseen', !!localStorage.getItem('bp-howseen'));
-// Nairobi street video fades in with scroll progress; only loads/plays once the user scrolls.
+// Nairobi street video: visible from the top, grows stronger with scroll progress.
 const cityBg = $('#citybg'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 function onScroll() {
   document.body.classList.toggle('scrolled', scrollY > 240);
   const p = Math.min(1, scrollY / Math.max(400, document.documentElement.scrollHeight - innerHeight));
   document.documentElement.style.setProperty('--p', p.toFixed(3));
-  if (p > 0.02 && cityBg.paused && !calm.matches) cityBg.play().catch(() => {});
+  if (cityBg.paused && !calm.matches) cityBg.play().catch(() => {});
 }
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('hashchange', () => setTimeout(onScroll, 50));
+onScroll();
 
 addEventListener('hashchange', route);
 saveCart();
