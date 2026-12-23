@@ -137,3 +137,31 @@ test('M-Pesa Daraja: STK push, forged and short callbacks rejected, real one mar
     for (const k in env) delete process.env[k];
   }
 });
+
+test('WhatsApp bot sends the M-Pesa prompt after YES and on PAY, only for the order owner', async () => {
+  const env = { MPESA_CONSUMER_KEY: 'k', MPESA_CONSUMER_SECRET: 's', MPESA_SHORTCODE: '174379', MPESA_PASSKEY: 'p', MPESA_CALLBACK_SECRET: 'c', PUBLIC_URL: 'https://bp.test' };
+  Object.assign(process.env, env);
+  const realFetch = globalThis.fetch, sent = [];
+  globalThis.fetch = async (url, opts) => {
+    if (url.includes('/oauth/')) return Response.json({ access_token: 'T', expires_in: '3599' });
+    sent.push(JSON.parse(opts.body));
+    return Response.json({ ResponseCode: '0', CheckoutRequestID: 'ws_' + sent.length });
+  };
+  try {
+    const me = { from: '254722333444' };
+    let s = {};
+    const say = async (who, text) => { const r = await handle({ ...who, text }, who === me ? s : {}); if (who === me) s = r.session; return r.replies.join('\n'); };
+    await say(me, 'hi'); await say(me, '1'); await say(me, 'RX1'); await say(me, 'done'); await say(me, '1'); await say(me, 'Achieng');
+    const placed = await say(me, 'yes');
+    const id = placed.match(/BP-\w+/)[0];
+    assert.match(placed, /M-Pesa prompt sent/);
+    assert.equal(sent.at(-1).PhoneNumber, '254722333444');
+    assert.match(await say(me, `PAY ${id}`), /already sent/); // 30s guard
+    assert.match(await say({ from: '254799000111' }, `PAY ${id}`), /Only the number/);
+    assert.match(await say({ from: 'sim-x' }, `PAY ${id}`), /demo chat/);
+    assert.equal(sent.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k in env) delete process.env[k];
+  }
+});

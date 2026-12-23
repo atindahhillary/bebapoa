@@ -1,7 +1,8 @@
 // WhatsApp conversation brain for customers, sellers and runners.
 // handle() returns the replies; the caller sends them (real WhatsApp or the web simulator).
 import { SHOPS, HUBS, ITEMS, RUNNERS, STATUS, APP, SECTORS, sectorShops, quote, kes, mapLink } from '../public/core.js';
-import { createOrder, getOrder, act, placedMsg } from './_orders.js';
+import { createOrder, getOrder, act, placedMsg, requestPayment, summary } from './_orders.js';
+import { mpesaReady } from './_mpesa.js';
 
 const MENU = `Niaje! 👋 Karibu ${APP.name} — errands zimeisha.\n${APP.tagline}\n\n1️⃣ Shop from many shops\n2️⃣ Track an order\n3️⃣ Collection hubs near you\n4️⃣ Sell on ${APP.name}\n5️⃣ Become a runner\n\nReply with a number. Send 0 anytime for this menu.`;
 
@@ -23,6 +24,16 @@ export function parseCart(text) {
     if (ITEMS[code]) lines.push({ itemId: code, qty: Number(qty || 1) });
   }
   return lines;
+}
+
+// Sends the STK prompt and says what to do next. Only for the order's own customer (no prompting strangers).
+async function promptPay(o, from, phone) {
+  if (!mpesaReady()) return `Pay ${kes(o.quote.total)} via M-Pesa Till ${APP.till}, account ${o.id}.`;
+  if (from.startsWith('sim-')) return `🧪 This is the website demo chat, so no real M-Pesa prompt is sent. Pay for real orders on the site or on WhatsApp.`;
+  if (from !== o.customer.phone) return 'Only the number that placed this order can request its M-Pesa prompt.';
+  const r = await requestPayment(o.id, phone);
+  if (r.error) return `⚠️ ${r.error}. Reply *PAY ${o.id}* to try again.`;
+  return `📲 M-Pesa prompt sent for *${kes(o.quote.total)}* — enter your PIN on your phone. We'll confirm here once it's paid.\nNo prompt? Reply *PAY ${o.id}*. Paying from another line? Reply *PAY ${o.id} 07XXXXXXXX*.`;
 }
 
 const statusMsg = o => `${o.id}: ${STATUS[o.status]}\n` + Object.entries(o.shops).map(([id, st]) => `• ${SHOPS.find(s => s.id === id).name}: ${st}`).join('\n');
@@ -52,6 +63,10 @@ export async function handle({ from, phone = from, text }, session = {}) {
       return done(`Job ${id} is yours 🏍️\nStops:\n${stops}\nDrop at: ${hub.name} ${mapLink(hub)}\nAfter each shop reply GOT ${id} <shop code>. At the hub reply HUB ${id}.`);
     }
     return done(`✅ Updated ${id}: ${STATUS[r.order.status]}`);
+  }
+  if ((m = up.match(/^(?:PAY|LIPA)\s+(BP-\w+)(?:\s+(\+?\d[\d ]{8,14}))?$/))) {
+    const o = await getOrder(m[1]);
+    return done(o ? await promptPay(o, from, m[2]) : 'Order not found. Check the ID, e.g. BP-AB12C');
   }
   if ((m = up.match(/^(?:TRACK\s+)?(BP-\w+)$/))) {
     const o = await getOrder(m[1]);
@@ -99,7 +114,8 @@ export async function handle({ from, phone = from, text }, session = {}) {
       if (!/^(YES|Y|NDIO|SAWA|OK)$/i.test(t)) return done('Reply YES to confirm, or 0 to start again.');
       const r = await createOrder({ name: session.name, phone, lines: session.lines, hubId: session.hubId }, { notifyCustomer: false });
       if (r.error) return done(`⚠️ ${r.error}`, { step: 'menu' });
-      return done(placedMsg(r.order), { step: 'menu' });
+      if (!mpesaReady()) return done(placedMsg(r.order), { step: 'menu' });
+      return done([`Asante ${r.order.customer.name}! 🛍️ Order received.\n${summary(r.order)}`, await promptPay(r.order, from)], { step: 'menu' });
     }
     default:
       return done(MENU, { step: 'menu' });

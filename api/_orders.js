@@ -1,6 +1,7 @@
 import { ITEMS, HUBS, SHOPS, RUNNERS, quote, kes, mapLink, normPhone, APP } from '../public/core.js';
 import * as store from './_store.js';
 import { sendText } from './_wa.js';
+import { stkPush } from './_mpesa.js';
 
 // ---- pure logic (unit-tested) ----
 
@@ -98,6 +99,24 @@ export async function listOrders() {
   return (await Promise.all(ids.map(id => store.get('order:' + id)))).filter(Boolean);
 }
 
+// Sends the M-Pesa STK prompt for an order. Callers check mpesaReady() first.
+// Returns { order } or { error, status } (HTTP-style status for the web route).
+export async function requestPayment(id, phone) {
+  const o = await getOrder(id);
+  if (!o) return { error: 'Order not found', status: 404 };
+  if (o.status !== 'placed') return { error: 'Already paid', status: 400 };
+  if (o.mpesa?.status === 'pending' && Date.now() - o.mpesa.at < 30e3) return { error: 'Prompt already sent — check your phone', status: 429 };
+  const payer = phone ? normPhone(phone) : o.customer.phone;
+  if (!payer) return { error: 'Enter a valid Safaricom number', status: 400 };
+  const base = process.env.PUBLIC_URL.replace(/\/$/, '');
+  const r = await stkPush({ phone: payer, amount: o.quote.total, ref: o.id, callbackUrl: `${base}/api/mpesacb?k=${encodeURIComponent(process.env.MPESA_CALLBACK_SECRET)}` });
+  if (r.error) return { error: r.error, status: 502 };
+  o.mpesa = { checkoutId: r.checkoutId, status: 'pending', at: Date.now() };
+  await store.set('order:' + o.id, o);
+  await store.set('mpesa:' + r.checkoutId, o.id);
+  return { order: o };
+}
+
 export async function act(id, action, arg) {
   const o = await getOrder(id);
   if (!o) return { error: 'Order not found' };
@@ -106,6 +125,7 @@ export async function act(id, action, arg) {
   await store.set('order:' + o.id, o);
   const hub = HUBS.find(h => h.id === o.hubId);
   if (action === 'pay') {
+    await sendText(o.customer.phone, `✅ Malipo yamefika! We received ${kes(o.quote.total)} for ${o.id}. Shops are packing — we'll ping you when it's at ${hub.name}.`);
     for (const r of RUNNERS) await sendText(r.phone, `🏍️ New errand ${o.id}: ${Object.keys(o.shops).length} shop(s) → ${hub.name}. Earn ${kes(o.quote.runnerPayout)}. Reply ACCEPT ${o.id}`);
   }
   if (action === 'at_hub') {
