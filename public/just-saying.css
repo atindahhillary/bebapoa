@@ -75,7 +75,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 18px; }
 .mpin { position: absolute; transform: translate(-50%, -100%); font-size: 22px; }
 .mpin.sel { animation: bounce .6s ease infinite alternate; animation-delay: var(--d, 0s); }
 @keyframes bounce { to { transform: translate(-50%, -125%); } }
-.runner { position: absolute; left: 0; top: 0; font-size: 22px; offset-path: path("M40 220 L100 170 L70 110 L150 80 L200 30"); offset-rotate: 0deg; offset-distance: 0%; animation: ride 5.5s linear forwards; animation-delay: 1s; z-index: 4; }
+.runner { position: absolute; left: 0; top: 0; font-size: 22px; offset-path: path("M40 220 L100 170 L70 110 L150 80 L200 30"); offset-rotate: 0deg; offset-distance: 0%; animation: ride 2.4s linear forwards; animation-delay: .2s; z-index: 4; }
 @keyframes ride { to { offset-distance: 100%; } }
 .tick { position: absolute; transform: translate(-30%, -170%); background: var(--green); color: #fff; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; display: grid; place-items: center; opacity: 0; animation: show .2s forwards; animation-delay: var(--d); }
 .mpesa { background: #fff; border-radius: 18px; padding: 14px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.18); }

@@ -13,18 +13,18 @@ const roads = `<svg viewBox="0 0 228 250" aria-hidden="true"><g stroke="#fff" st
   <g fill="#D8F0DD"><circle cx="190" cy="200" r="26"/><circle cx="20" cy="140" r="18"/></g></svg>`;
 
 const SCENES = [
-  { label: 'Errands, the hard way', dur: 7, wave: true,
-    say: 'Hey, I’m Zawadi, your city plug. In Nairobi, one errand can mean <em>five shops, five fares</em> and a whole lost day. <em>Wacha nikupeleke na mtaratara.</em>',
-    screen: `<div class="scr splash"><img src="/icon.svg" alt=""><b>beba<span>poa</span></b><p class="pop" ${d(.6)}>Shop many shops.<br>Collect at one spot.</p><p class="punch pop" ${d(2.2)}>Wacha nikupeleke<br>na mtaratara 😉</p></div>` },
-  { label: '1 · Sign in', dur: 7,
-    say: 'First, open BebaPoa and sign in with just your <em>name and M-Pesa number</em>. No long forms.',
+  { label: 'Errands, the hard way', dur: 10, wave: true,
+    say: 'Niaje! I’m Zawadi, your city plug. In Nairobi, one errand can mean <em>five shops, five fares</em>… and your whole day, gone. <em>Wacha nikupeleke na mtaratara.</em>',
+    screen: `<div class="scr splash"><img src="/icon.svg" alt=""><b>beba<span>poa</span></b><p class="pop" ${d(.6)}>Shop many shops.<br>Collect at one spot.</p><p class="punch pop" ${d(5.8)}>Wacha nikupeleke<br>na mtaratara 😉</p></div>` },
+  { label: '1 · Sign in', dur: 5,
+    say: 'Open BebaPoa and sign in with just your <em>name and M-Pesa number</em>.',
     screen: `<div class="scr"><p class="s-h">Karibu BebaPoa 👋</p><p class="s-m">Sign in to start shopping</p>
-      <div class="s-in"><small>Your name</small><span class="typed" style="--d:.6s;--w:3.6em">Amina</span></div>
-      <div class="s-in"><small>M-Pesa / WhatsApp number</small><span class="typed" style="--d:1.8s;--w:7.4em">0712 345 678</span></div>
-      <div class="s-btn coral pop" ${d(3)}>Get started</div>${tap(110, 196, 3.6)}
+      <div class="s-in"><small>Your name</small><span class="typed" style="--d:.4s;--w:3.6em">Amina</span></div>
+      <div class="s-in"><small>M-Pesa / WhatsApp number</small><span class="typed" style="--d:1.3s;--w:7.4em">0712 345 678</span></div>
+      <div class="s-btn coral pop" ${d(2.4)}>Get started</div>${tap(110, 196, 2.9)}
       <p class="s-m" style="text-align:center">— or —</p><div class="s-btn" style="background:#25D366;color:#06331b">💬 Continue on WhatsApp</div></div>` },
-  { label: '2 · Shop many sellers', dur: 9,
-    say: 'Now shop like it’s one store: a charger from <em>Luthuli</em>, kitenge from <em>Biashara Street</em>, tomatoes from <em>Marikiti</em>. Three sellers, one cart.',
+  { label: '2 · Shop many sellers', dur: 8,
+    say: 'Then shop like it’s one store: a charger from <em>Luthuli</em>, kitenge from <em>Biashara Street</em>, tomatoes from <em>Marikiti</em>. Many shops, <em>one cart</em>.',
     screen: `<div class="scr"><span class="s-m">Good morning, Amina 👋</span><p class="s-h">Shop many shops</p>
       <div class="s-in">🔍 <span class="s-m">Search chargers, kitenge…</span></div>
       <div class="chipsx"><span>✨ All</span><span>🔌 Electronics</span><span>🧵 Fabrics</span><span>🥬 Fresh</span></div>
@@ -35,8 +35,8 @@ const SCENES = [
         <div class="p pop" ${d(.9)}><div class="im" style="background:#FFF7D6">🔒</div><b>Padlock</b><small>Kamukunji</small><span class="pr">KES 450</span><span class="plus">+</span></div>
       </div>${tap(98, 268, 1.8)}${tap(212, 268, 3.2)}${tap(98, 384, 4.6)}
       <span class="badge">🛒<i class="late" ${d(1.9)}>1</i><i class="late" ${d(3.3)}>2</i><i class="late" ${d(4.7)}>3</i></span></div>` },
-  { label: '3 · One cart, one fee', dur: 8,
-    say: 'Here’s the magic: <em>one runner fee</em> covers every shop. You see every shilling before you pay.',
+  { label: '3 · One cart, one fee', dur: 6,
+    say: '<em>One runner fee</em> covers every shop, and you see every shilling before you pay.',
     screen: `<div class="scr"><p class="s-h">My cart</p><span class="s-m">3 items · 3 shops · 1 trip</span>
       <div class="s-card ln pop" ${d(.2)}><span class="im" style="background:#E8F0FF">🔌</span><span>Type-C charger<br><span class="s-m">Luthuli Tech Spot</span></span></div>
       <div class="s-card ln pop" ${d(.4)}><span class="im" style="background:#FCE8F3">👗</span><span>Kitenge 6 yards<br><span class="s-m">Biashara Fabrics</span></span></div>
@@ -45,53 +45,54 @@ const SCENES = [
         <div class="row"><span class="s-m">Runner · 1 trip</span><span>${kes(q.runnerFee)}</span></div><div class="row"><span class="s-m">Hub handling</span><span>${kes(q.hubFee)}</span></div>
         <div class="row tot"><span>Total</span><b>${kes(q.total)}</b></div></div>
       <div class="save pop" ${d(2.4)}>💡 You save ~KES 900 vs. doing it yourself</div></div>` },
-  { label: '4 · Pick your hub', dur: 9,
-    say: 'Pick a <em>collection hub</em> near you. Every hub is on the live map, with a real contact person and opening hours.',
+  { label: '4 · Pick your hub', dur: 6,
+    say: 'Pick a <em>pickup hub</em> near you on the live map, each with a real contact person.',
     screen: `<div class="scr"><p class="s-h">Choose pickup hub</p>
       <div class="minimap">${roads}
         <span class="mpin" style="left:200px;top:40px">📍</span><span class="mpin sel" style="left:110px;top:150px;--d:1.4s">📍</span><span class="mpin" style="left:40px;top:220px">📍</span><span class="mpin" style="left:170px;top:200px">📍</span>
         ${tap(96, 126, 1.2)}</div>
       <div class="s-card pop" ${d(1.6)}><b>📍 ${hub.name}</b><br><span class="s-m">👤 ${hub.contact} · 🕒 ${hub.hours}</span><div class="row" style="margin-top:6px"><span>📞 Call</span><span>💬 WhatsApp</span><span>🧭 Directions</span></div></div>
       <div class="s-btn coral pop" ${d(2.6)}>Confirm hub</div></div>` },
-  { label: '5 · Pay with M-Pesa', dur: 7,
-    say: 'Pay with <em>M-Pesa</em>. Quick, safe, done.',
-    screen: `<div class="scr"><p class="s-h">Payment</p><div class="s-card">🟢 <b>M-Pesa</b> <span class="s-m">· Till</span></div><div class="s-btn coral">Pay ${kes(q.total)}</div>
-      <div class="dim" style="animation-delay:.8s;opacity:0"><div class="mpesa" style="width:100%">
-        <div class="gone" ${d(3.4)}><b>M-PESA</b><p>Pay ${kes(q.total)} to BebaPoa for ${ID}?</p><div class="s-in">PIN <span class="typed" style="--d:1.6s;--w:3em">● ● ● ●</span></div></div>
-        <div class="late" ${d(3.6)}><p class="g">✓ Payment received</p><p class="s-m">${ID} · ${kes(q.total)}</p></div></div></div></div>` },
-  { label: '6 · Sellers get it on WhatsApp', dur: 9,
-    say: 'Instantly, each seller gets the order <em>on WhatsApp</em>. They pack it and simply reply <em>READY</em>.',
+  { label: '5 · Pay with M-Pesa', dur: 5,
+    say: 'Tap <em>Lipa na M-Pesa</em>, enter your PIN on the prompt. Done.',
+    screen: `<div class="scr"><p class="s-h">Payment</p><div class="s-card">🟢 <b>M-Pesa</b> <span class="s-m">· prompt on your phone</span></div><div class="s-btn coral">Lipa na M-Pesa · ${kes(q.total)}</div>
+      <div class="dim" style="animation-delay:.6s;opacity:0"><div class="mpesa" style="width:100%">
+        <div class="gone" ${d(2.8)}><b>M-PESA</b><p>Pay ${kes(q.total)} to BebaPoa for ${ID}?</p><div class="s-in">PIN <span class="typed" style="--d:1.2s;--w:3em">● ● ● ●</span></div></div>
+        <div class="late" ${d(3)}><p class="g">✓ Payment received</p><p class="s-m">${ID} · ${kes(q.total)}</p></div></div></div></div>` },
+  { label: '6 · Sellers get it on WhatsApp', dur: 3,
+    say: 'Sellers get your order on <em>WhatsApp</em>,',
     screen: `<div class="scr wa"><div class="hd">🟢 BebaPoa Bot <span class="s-m" style="color:#cfe">· to sellers</span></div>
-      <div class="mb pop" ${d(.4)}>🛍️ New order ${ID} for <b>Luthuli Tech Spot</b>:\n• 1 x Type-C charger\nReply READY ${ID}</div>
-      <div class="mb me pop" ${d(1.6)}>READY ${ID}</div>
-      <div class="mb pop" ${d(2.8)}>🛍️ New order ${ID} for <b>Biashara Fabrics</b>:\n• 1 x Kitenge 6 yards</div>
-      <div class="mb me pop" ${d(3.8)}>READY ${ID} ✅</div>
-      <div class="mb pop" ${d(5)}>🛍️ New order ${ID} for <b>Marikiti Fresh</b>:\n• 1 x Tomatoes 1kg</div>
-      <div class="mb me pop" ${d(6)}>READY ${ID} 🍅</div></div>` },
-  { label: '7 · One runner, one trip', dur: 9,
-    say: 'A nearby <em>runner</em> accepts the job and does one trip: shop, to shop, to your hub. You watch every step.',
+      <div class="mb pop" ${d(.2)}>🛍️ New order ${ID} for <b>Luthuli Tech Spot</b>:\n• 1 x Type-C charger\nReply READY ${ID}</div>
+      <div class="mb me pop" ${d(.6)}>READY ${ID}</div>
+      <div class="mb pop" ${d(1)}>🛍️ New order ${ID} for <b>Biashara Fabrics</b>:\n• 1 x Kitenge 6 yards</div>
+      <div class="mb me pop" ${d(1.4)}>READY ${ID} ✅</div>
+      <div class="mb pop" ${d(1.8)}>🛍️ New order ${ID} for <b>Marikiti Fresh</b>:\n• 1 x Tomatoes 1kg</div>
+      <div class="mb me pop" ${d(2.2)}>READY ${ID} 🍅</div></div>` },
+  { label: '7 · One runner, one trip', dur: 3,
+    say: 'and <em>one runner</em> collects everything in a single trip.',
     screen: `<div class="scr"><p class="s-h">Live tracking</p><span class="s-m">🏍️ Brian is collecting your items</span>
       <div class="minimap">${roads}
         <svg viewBox="0 0 228 250" aria-hidden="true"><path d="M40 220 L100 170 L70 110 L150 80 L200 30" stroke="#F25C3B" stroke-width="4" stroke-dasharray="7 6" fill="none"/></svg>
-        <span class="mpin" style="left:40px;top:220px">🔌</span><span class="tick" style="left:40px;top:220px;--d:.8s">✓</span>
-        <span class="mpin" style="left:100px;top:170px">👗</span><span class="tick" style="left:100px;top:170px;--d:2.4s">✓</span>
-        <span class="mpin" style="left:70px;top:110px">🍅</span><span class="tick" style="left:70px;top:110px;--d:3.7s">✓</span>
-        <span class="mpin" style="left:200px;top:30px">📍</span><span class="tick" style="left:200px;top:30px;--d:6.5s">✓</span>
+        <span class="mpin" style="left:40px;top:220px">🔌</span><span class="tick" style="left:40px;top:220px;--d:.5s">✓</span>
+        <span class="mpin" style="left:100px;top:170px">👗</span><span class="tick" style="left:100px;top:170px;--d:1.1s">✓</span>
+        <span class="mpin" style="left:70px;top:110px">🍅</span><span class="tick" style="left:70px;top:110px;--d:1.6s">✓</span>
+        <span class="mpin" style="left:200px;top:30px">📍</span><span class="tick" style="left:200px;top:30px;--d:2.6s">✓</span>
         <span class="runner" aria-hidden="true">🏍️</span></div>
       <div class="s-card row"><span>🧑🏾 <b>Brian</b><br><span class="s-m">Your runner</span></span><span>📞 💬</span></div></div>` },
-  { label: '8 · Collect at the hub', dur: 9,
-    say: 'When everything is at the hub, you get a WhatsApp with the <em>map pin and contact person</em>. Walk in, collect, done!',
+  { label: '8 · Collect at the hub', dur: 7,
+    say: 'When it’s at the hub, WhatsApp sends you the <em>pin and contact</em>. Walk in, collect… <em>sorted</em>.',
     screen: `<div class="scr"><div class="notif pop" ${d(.3)}><span class="ic">💬</span><span><b>BebaPoa</b><br>✅ ${ID} is ready at ${hub.name}. Contact: ${hub.contact}. 📍 Map pin inside.</span></div>
-      <div class="done pop" ${d(2.2)}><div class="big">🎉</div><p class="s-h">Order collected!</p><p class="s-m">3 shops · 1 runner · 1 hub</p><div class="s-btn">Rate your errand ⭐⭐⭐⭐⭐</div></div>
-      ${['🎊', '✨', '🛍️', '🎉', '⭐', '🎊', '✨'].map((c, i) => `<span class="confetti" style="left:${20 + i * 32}px;--d:${2.3 + i * .15}s">${c}</span>`).join('')}</div>` },
-  { label: 'BebaPoa', dur: 8, wave: true,
-    say: 'Many shops. One runner. One spot. <em>BebaPoa</em>, your city plug. 😉',
+      <div class="done pop" ${d(3.2)}><div class="big">🎉</div><p class="s-h">Order collected!</p><p class="s-m">3 shops · 1 runner · 1 hub</p><div class="s-btn">Rate your errand ⭐⭐⭐⭐⭐</div></div>
+      ${['🎊', '✨', '🛍️', '🎉', '⭐', '🎊', '✨'].map((c, i) => `<span class="confetti" style="left:${20 + i * 32}px;--d:${3.3 + i * .15}s">${c}</span>`).join('')}</div>` },
+  { label: 'BebaPoa', dur: 7, wave: true,
+    say: 'Many shops. One runner. One pickup. <em>BebaPoa</em>, your city plug. 😉',
     screen: `<div class="scr splash"><img src="/icon.svg" alt=""><b>beba<span>poa</span></b><p>Shop many shops.<br>Collect at one spot.</p>
       <a class="s-btn coral pop" ${d(1)} href="/#shop" style="text-decoration:none;width:80%">Start shopping</a>
       <a class="s-btn pop" ${d(1.3)} href="/#whatsapp" style="text-decoration:none;width:80%;background:#25D366;color:#06331b">💬 Order on WhatsApp</a></div>` },
 ];
 
 // ---- player ----
+console.assert(SCENES.reduce((t, s) => t + s.dur, 0) === 60, 'explainer must total 60s');
 const stage = $('#stage'), screen = $('#screen'), caption = $('#caption'), avatar = $('#avatar');
 let i = -1, t = 0, playing = false, last = 0, speaking = false, sound = true, voice;
 const track = $('#track');
