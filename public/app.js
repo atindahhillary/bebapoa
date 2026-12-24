@@ -1,5 +1,6 @@
 import { SECTORS, sectorShops, inSeason, APP, HUBS, SHOPS, RUNNERS, ITEMS, FEES, STATUS, quote, kes, mapLink, normPhone } from './core.js';
 import { HOOKS, greeting, season, STATUS_COPY, diyCost } from './copy.js';
+import { photoFor } from './photos.js';
 import { TIME_BUNDLES, SOS_BUNDLES, timeBundle, seasonBundles, priceBundle } from './bundles.js';
 
 const $ = s => document.querySelector(s);
@@ -95,11 +96,11 @@ function viewWelcome() {
 }
 
 // ---------- Landing ----------
-const img = k => `/img/${k}.jpg`;
+const img = k => `/img/${k}.webp`;
 function bundleCard(b, big) {
   const p = priceBundle(b);
   return `<article class="bundle${big ? ' big' : ''}">
-    <img src="${img(b.img)}" alt="" loading="lazy" width="800" height="600">
+    <img src="${img(b.img)}" alt="" loading="lazy" decoding="async" width="640" height="480">
     <div class="bbody"><span class="btag">${b.tag}</span><h3>${b.name}</h3><p>${b.hook}</p>
       <small>${p.count} items · ${p.shops} shop${p.shops > 1 ? 's' : ''} · 1 runner</small>
       <div class="bfoot"><span><b>${kes(p.total)}</b><s>~${kes(p.diy)} DIY</s></span><button class="btn sun sm" data-bundle="${b.id}">Add bundle +</button></div></div></article>`;
@@ -130,15 +131,15 @@ function viewHome() {
       <ul class="trust"><li>⚡ Same-day runs</li><li>📍 ${HUBS.length} pickup hubs</li><li>💚 M-Pesa</li><li>💬 WhatsApp too</li></ul>
     </div>
     <div class="hart" aria-hidden="true">
-      <img class="hmain" src="${img('groceries')}" alt="" width="800" height="600">
+      <img class="hmain" src="${img('groceries')}" alt="" width="640" height="480" fetchpriority="high">
       <div class="float f1"><b>BP-4821</b><small>Runner ameshika road 🏍️</small></div>
       <div class="float f2"><b>3 shops → 1 trip</b><small>Saved ~KES 900 💸</small></div>
-      <img class="hside" src="${img('hero')}" alt="" width="800" height="600">
+      <img class="hside" src="${img('hero')}" alt="" width="640" height="480" decoding="async">
     </div>
   </section>
 
   <section><div class="sec"><h2>Unahitaji nini leo?</h2><a href="#shop" data-go>See all →</a></div>
-    <div class="cats">${cats.map(c => `<a class="cat" href="#shop/${c.id}" data-go><img src="${img(c.img)}" alt="" loading="lazy" width="800" height="600"><span>${c.emoji} ${c.name}</span></a>`).join('')}</div></section>
+    <div class="cats">${cats.map(c => `<a class="cat" href="#shop/${c.id}" data-go><img src="${img(c.img)}" alt="" loading="lazy" decoding="async" width="640" height="480"><span>${c.emoji} ${c.name}</span></a>`).join('')}</div></section>
 
   <section><div class="sec"><h2>Right now: ${now.tag}</h2></div>
     <div class="bgrid lead">${bundleCard(now, true)}${seasonal.map(b => bundleCard(b)).join('')}</div></section>
@@ -168,7 +169,7 @@ function viewHome() {
 // ---------- Home ----------
 let filter = { cat: 'All', q: '' };
 const prodCard = i => `<article class="prod">
-      <div class="img" style="background:${i.shop.tint}" aria-hidden="true">${i.emoji}</div>
+      <div class="img" style="background:${i.shop.tint}" aria-hidden="true">${photoFor(i) ? `<img src="/img/p/${photoFor(i)}.webp" alt="" loading="lazy" decoding="async" width="360" height="270">` : i.emoji}</div>
       <h3>${i.name}</h3><span class="shopname">${i.shop.name} · ${i.shop.area}</span>${i.forWho ? `<span class="shopname">💝 For ${i.forWho}</span>` : ''}${i.contents ? `<span class="shopname">${i.contents.join(' · ')}</span>` : ''}${i.shop.months ? `<span class="tagx">🔥 ${i.shop.cat.replace(/ \(.*\)/, '')}</span>` : ''}
       <div class="foot2"><span class="price">${kes(i.price)}</span>${qtyControl(i)}</div></article>`;
 function viewShop(cat) {
@@ -324,17 +325,34 @@ function viewMap() {
   main.innerHTML = `<section class="card"><div class="row between"><h1>🗺️ Collection hubs & shops</h1><button class="btn" id="near">📍 Find my nearest hub</button></div>
     <div id="bigmap" class="map tall" role="region" aria-label="Map of hubs and shops"></div>
     <div class="grid">${HUBS.map(h => `<article class="card hubcard"><b>${h.name}</b><br>👤 ${h.contact}<br>🕒 ${h.hours}<br>
-      <a href="tel:+${h.phone}">📞 Call</a> · <a target="_blank" rel="noopener" href="${waLink(h.phone, 'Hi, about my BebaPoa pickup')}">💬 WhatsApp</a> · <a target="_blank" rel="noopener" href="${mapLink(h)}">🧭 Directions</a></article>`).join('')}</div></section>`;
+      <a href="tel:+${h.phone}">📞 Call</a> · <a target="_blank" rel="noopener" href="${waLink(h.phone, 'Hi, about my BebaPoa pickup')}">💬 WhatsApp</a> · <a target="_blank" rel="noopener" href="${mapLink(h)}">🧭 Directions</a>
+      <button class="btn ghost sm block" data-gmap="${h.id}" style="margin-top:8px">Show on Google Maps</button></article>`).join('')}</div>
+    <h2 id="gtitle">📍 ${HUBS[0].name} on Google Maps</h2>
+    <iframe id="gmap" class="map tall" title="Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${gEmbed(HUBS[0])}"></iframe></section>`;
   const m = drawMap($('#bigmap'));
-  $('#near').onclick = () => navigator.geolocation?.getCurrentPosition(p => {
-    const { latitude: lat, longitude: lng } = p.coords;
-    const d = h => (h.lat - lat) ** 2 + (h.lng - lng) ** 2;
-    const best = [...HUBS].sort((a, b) => d(a) - d(b))[0];
-    L.circleMarker([lat, lng], { radius: 9, color: '#1a73e8' }).addTo(m).bindPopup('You are here');
-    m.fitBounds([[lat, lng], [best.lat, best.lng]], { padding: [60, 60] });
-    toast(`Nearest hub: ${best.name} (${best.contact})`);
-  }, () => toast('Location blocked — allow location to find your nearest hub'));
+  const showG = (src, title) => { $('#gmap').src = src; $('#gtitle').textContent = title; };
+  main.querySelectorAll('[data-gmap]').forEach(b => (b.onclick = () => { const h = hubById(b.dataset.gmap); showG(gEmbed(h), `📍 ${h.name} on Google Maps`); $('#gmap').scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
+  // Live: follow the user's position on the map; Google shows directions to the nearest hub.
+  let me, best;
+  $('#near').onclick = () => {
+    if (!navigator.geolocation) return toast('This device cannot share its location');
+    navigator.geolocation.clearWatch(viewMap.watch);
+    viewMap.watch = navigator.geolocation.watchPosition(p => {
+      if (!$('#gmap')) return navigator.geolocation.clearWatch(viewMap.watch); // left the page
+      const { latitude: lat, longitude: lng } = p.coords;
+      const d = h => (h.lat - lat) ** 2 + (h.lng - lng) ** 2;
+      const near = [...HUBS].sort((a, b) => d(a) - d(b))[0];
+      me ? me.setLatLng([lat, lng]) : (me = L.circleMarker([lat, lng], { radius: 9, color: '#1a73e8', fillOpacity: .9 }).addTo(m).bindPopup('You are here (live)'));
+      if (near !== best) {
+        best = near;
+        m.fitBounds([[lat, lng], [best.lat, best.lng]], { padding: [60, 60] });
+        showG(`https://maps.google.com/maps?saddr=${lat},${lng}&daddr=${best.lat},${best.lng}&output=embed`, `🧭 Directions to ${best.name}`);
+        toast(`Nearest hub: ${best.name} (${best.contact})`);
+      }
+    }, () => toast('Location blocked — allow location to find your nearest hub'), { enableHighAccuracy: true, maximumAge: 10000 });
+  };
 }
+const gEmbed = h => `https://maps.google.com/maps?q=${h.lat},${h.lng}&z=16&output=embed`;
 
 // ---------- Seller dashboard ----------
 async function viewSeller() {
@@ -516,11 +534,15 @@ document.addEventListener('click', e => { if (e.target.closest('a[href="/just-sa
 document.body.classList.toggle('howseen', !!localStorage.getItem('bp-howseen'));
 // Nairobi street video: visible from the top, grows stronger with scroll progress.
 const cityBg = $('#citybg'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+// Skip the video on Data Saver or slow networks (poster still shows), and start it only after the page has loaded.
+const net = navigator.connection, slowNet = !!net && (net.saveData || /2g|3g/.test(net.effectiveType || ''));
+let pageLoaded = document.readyState === 'complete';
+addEventListener('load', () => { pageLoaded = true; onScroll(); }, { once: true });
 function onScroll() {
   document.body.classList.toggle('scrolled', scrollY > 240);
   const p = Math.min(1, scrollY / Math.max(400, document.documentElement.scrollHeight - innerHeight));
   document.documentElement.style.setProperty('--p', p.toFixed(3));
-  if (cityBg.paused && !calm.matches) cityBg.play().catch(() => {});
+  if (pageLoaded && cityBg.paused && !calm.matches && !slowNet) cityBg.play().catch(() => {});
 }
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('hashchange', () => setTimeout(onScroll, 50));

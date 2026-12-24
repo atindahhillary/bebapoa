@@ -1,7 +1,7 @@
 // Shared by the browser and the API: catalogue, collection hubs and pricing.
 // shortcut: catalogue is seed data in code; move to the database once sellers self-onboard.
 
-import { RESEARCH_SHOPS, SEASONAL_SHOPS, GIFT_SHOP } from './catalogue.js';
+import { RESEARCH_SHOPS, SEASONAL_SHOPS, GIFT_SHOP, MORE_SHOPS } from './catalogue.js';
 
 export const APP = { name: 'BebaPoa', tagline: 'Shop many shops. Collect at one spot.', till: '000000' };
 
@@ -26,7 +26,7 @@ export const SHOPS = [
     items: [['Denim jacket', 900, '🧥'], ['Sneakers', 1500, '👟'], ['Shirt', 400, '👕'], ['Handbag', 700, '👜']] },
   { id: 'K', sector: 'home', name: 'Kamukunji Hardware', cat: 'Hardware', emoji: '🔧', tint: '#FFF7D6', area: 'Kamukunji', lat: -1.2860, lng: 36.8400, phone: '254700000206',
     items: [['Padlock', 450, '🔒'], ['Sufuria set', 2200, '🍲'], ['Jerrican 20L', 350, '🛢️'], ['Extension cable', 750, '🔌']] },
-  ...RESEARCH_SHOPS, ...SEASONAL_SHOPS, GIFT_SHOP,
+  ...RESEARCH_SHOPS, ...SEASONAL_SHOPS, GIFT_SHOP, ...MORE_SHOPS,
 ].map((s, n) => ({ phone: `2547000${String(210 + n).padStart(5, '0')}`, ...s,
   items: s.items.map(([name, price, emoji, forWho, contents], i) => ({ id: `${s.id}${i + 1}`, name, price, emoji, forWho, contents, shopId: s.id })) }));
 

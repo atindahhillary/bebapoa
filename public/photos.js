@@ -1,0 +1,50 @@
+// Real product photos for items: the first pattern that matches an item's name picks /img/p/<key>.webp.
+// Items with the same product share one photo (tomatoes from 3 shops = 1 file). No match → the item's emoji.
+// Photos: Unsplash (free licence), cropped to 360x270 WebP.
+const P = [
+  // Specific names first, so 'Plastic chair' is not hair and 'beef samosa' is a samosa.
+  [/samosa/i, 'samosa'], [/masala|spices/i, 'spices'], [/pilau/i, 'pilau'], [/ugali/i, 'ugali'], [/chips/i, 'chips'], [/chocolate/i, 'chocolate'],
+  [/chair|table/i, 'furniture'], [/gas refill|cylinder|regulator|burner/i, 'gas'], [/flea/i, 'dog'], [/birthday bash/i, 'cake'], [/gift/i, 'gift'],
+  [/sukuma|spinach/i, 'greens'], [/tomato/i, 'tomatoes'], [/onion/i, 'onions'], [/potato/i, 'potatoes'], [/banana/i, 'bananas'],
+  [/avocado/i, 'avocado'], [/cabbage/i, 'cabbage'], [/carrot/i, 'carrots'], [/dhania/i, 'coriander'], [/garlic/i, 'garlic'],
+  [/hoho|green pepper/i, 'peppers'], [/mango/i, 'mangoes'], [/orange|vitamin c/i, 'oranges'], [/watermelon/i, 'watermelon'],
+  [/goat for eid|live goat/i, 'goat'], [/nyama choma|goat meat|grill/i, 'nyama-choma'], [/beef|meat freezer/i, 'beef'], [/chicken/i, 'chicken'],
+  [/tilapia|fish/i, 'fish'], [/omena/i, 'dried-fish'], [/maize flour|millet flour|dry-goods|groceries bundle/i, 'flour'], [/dry maize/i, 'maize'],
+  [/sugar/i, 'sugar'], [/cooking oil/i, 'cooking-oil'], [/rice/i, 'rice'], [/mala|milk/i, 'milk'], [/brown bread|bread/i, 'bread'],
+  [/beans/i, 'beans'], [/green grams|ndengu|sorghum/i, 'grains'], [/groundnut|macadamia|nuts/i, 'nuts'],
+  [/chapati/i, 'chapati'], [/mandazi|hot cross/i, 'mandazi'], [/samosa/i, 'samosa'], [/cupcake|queen cake/i, 'cupcakes'],
+  [/yoghurt/i, 'yoghurt'], [/egg/i, 'eggs'], [/butter/i, 'butter'], [/cheese/i, 'cheese'],
+  [/masala|spices/i, 'spices'], [/tea/i, 'tea'], [/coffee/i, 'coffee'], [/honey/i, 'honey'], [/ginger/i, 'ginger'], [/dates/i, 'dates'],
+  [/pilau/i, 'pilau'], [/ugali/i, 'ugali'], [/chips/i, 'chips'], [/githeri/i, 'githeri'],
+  [/chocolate/i, 'chocolate'], [/cake/i, 'cake'], [/mithai|sweets/i, 'sweets'], [/snack|hamper/i, 'hamper'], [/soft drinks/i, 'soda'],
+  [/bottled water|water refill|20 l bottle/i, 'water'], [/water dispenser/i, 'dispenser'],
+  [/charger/i, 'charger'], [/earphone|earbuds/i, 'earbuds'], [/power bank/i, 'powerbank'], [/hdmi/i, 'cable'], [/speaker/i, 'speaker'],
+  [/extension cable|socket|twin-core/i, 'extension'], [/rechargeable torch|torch/i, 'torch'], [/led bulb|headlight bulb|fairy lights|diya/i, 'bulb'],
+  [/screen protector|phone cover|smartphone|replacement screen|phone pouch/i, 'smartphone'], [/feature phone/i, 'feature-phone'],
+  [/battery/i, 'battery'], [/flex|memory card/i, 'electronics'], [/smartwatch/i, 'smartwatch'], [/ring light/i, 'ring-light'], [/laptop bag/i, 'laptop-bag'],
+  [/business card/i, 'business-cards'], [/flyer|printing|toner|binding|lamination|banner/i, 'printing'], [/passport photo|photo frame/i, 'photos'],
+  [/stamp|stapler|box file|pens|pen set/i, 'stationery'], [/paper ream|exercise book|leather notebook/i, 'notebooks'],
+  [/kitenge|ankara|fabric|saree/i, 'kitenge'], [/shuka|kikoi|blanket|shawl/i, 'shuka'], [/bedsheet|duvet|mattress/i, 'bedding'],
+  [/hemming|tailor|labour only|zip|curtain sewing/i, 'tailoring'], [/jacket|coat|raincoat/i, 'jacket'], [/t-shirt|shirt/i, 'shirts'],
+  [/jeans/i, 'jeans'], [/dress|outfit|abaya|kanzu/i, 'dress'], [/sneaker/i, 'sneakers'], [/sandals/i, 'sandals'],
+  [/heels/i, 'heels'], [/school shoes|official shoes|shoes/i, 'shoes'], [/gumboot/i, 'gumboots'], [/umbrella/i, 'umbrella'],
+  [/handbag/i, 'handbag'], [/wallet/i, 'wallet'], [/belt/i, 'belt'], [/suit/i, 'suit'], [/gown/i, 'graduation'],
+  [/cement|iron sheet|nails/i, 'building'], [/paint|rangoli|henna/i, 'paint'], [/padlock/i, 'padlock'], [/tap|pipe|shower/i, 'plumbing'],
+  [/water tank|jerrican|jerrycan/i, 'jerrycan'], [/sufuria|kitchen set/i, 'cookware'], [/jiko|charcoal/i, 'charcoal'], [/thermos/i, 'flask'],
+  [/basin|bucket|mop/i, 'bucket'], [/plate set/i, 'plates'], [/gas refill|cylinder|regulator|burner/i, 'gas'],
+  [/lotion|sunscreen|perfume|foundation|lipstick|toiletries|spa|massage|bath salts/i, 'cosmetics'], [/braid|wig|weave|hair/i, 'hair'],
+  [/paracetamol|antacid|multivitamin|tablets/i, 'pills'], [/ors|cough syrup/i, 'medicine'], [/first-aid|bandage/i, 'first-aid'],
+  [/thermometer/i, 'thermometer'], [/sanitary/i, 'pads'], [/sanitizer/i, 'sanitizer'], [/face mask/i, 'masks'],
+  [/diaper/i, 'diapers'], [/wipes|toilet paper/i, 'tissue'], [/formula/i, 'baby-bottle'], [/sweater/i, 'sweater'], [/shorts|skirt|uniform/i, 'uniform'],
+  [/school bag|travel bag|bag cover/i, 'backpack'], [/geometry|mathematical set|calculator/i, 'geometry'],
+  [/textbook|novel|storybook|revision/i, 'books'], [/engine oil|oil filter/i, 'engine-oil'], [/brake/i, 'brakes'], [/wiper/i, 'car'],
+  [/chair|table/i, 'furniture'], [/mirror/i, 'mirror'], [/pillow/i, 'pillows'], [/potted plant/i, 'plant'],
+  [/dog/i, 'dog'], [/cat /i, 'cat'], [/bracelet|necklace|beaded/i, 'beads'], [/kiondo|basket/i, 'basket'], [/carving|soapstone/i, 'carving'],
+  [/rose/i, 'roses'], [/bouquet|flower|sunflower/i, 'flowers'], [/balloon/i, 'balloons'], [/teddy|doll/i, 'teddy'],
+  [/christmas tree/i, 'christmas-tree'], [/metal box/i, null], [/flag/i, 'kenya-flag'], // metal box: no good free photo yet, shows its emoji
+  [/bar soap|washing powder|bleach|dishwashing/i, 'cleaning'], [/toothpaste/i, 'toothpaste'],
+  [/remote-control car/i, 'toy-car'], [/building blocks/i, 'blocks'], [/football/i, 'football'], [/puzzle/i, 'puzzle'], [/bicycle/i, 'bicycle'],
+  [/box|bundle|kit|pack|treat|escape|celebration|card/i, 'gift'],
+];
+
+export const photoFor = item => P.find(([re]) => re.test(item.name))?.[1] || null;

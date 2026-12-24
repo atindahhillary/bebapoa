@@ -165,3 +165,11 @@ test('WhatsApp bot sends the M-Pesa prompt after YES and on PAY, only for the or
     for (const k in env) delete process.env[k];
   }
 });
+
+test('every item photo the catalogue points at exists', async () => {
+  const { ITEMS } = await import('../public/core.js');
+  const { photoFor } = await import('../public/photos.js');
+  const { existsSync } = await import('node:fs');
+  const missing = [...new Set(Object.values(ITEMS).map(photoFor).filter(Boolean))].filter(k => !existsSync(new URL(`../public/img/p/${k}.webp`, import.meta.url)));
+  assert.deepEqual(missing, []);
+});

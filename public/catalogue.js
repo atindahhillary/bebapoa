@@ -19,3 +19,28 @@ export const NOTES = [
  "Mitumba, curio and market produce prices are negotiable: treat catalogue prices as targets with a runner bargaining allowance.",
  "All shop names are invented placeholders and do not refer to real businesses."
 ];
+
+// More everyday variety (Dec 2026): neighbourhood shops people use daily, so most errands have a second option.
+// Same rule as above: invented shop names, typical KES prices to verify with vendors.
+export const MORE_SHOPS = [
+  { id: 'MB', name: 'Mama Mboga Kangemi', cat: 'Vegetables & fruit', sector: 'food', emoji: '🥕', tint: '#E7F7EC', area: 'Kangemi Market', lat: -1.2656, lng: 36.7486,
+    items: [['Spinach (bunch)', 40, '🥬'], ['Cabbage (1 head)', 80, '🥬'], ['Carrots (1 kg)', 120, '🥕'], ['Dhania (bunch)', 20, '🌿'], ['Garlic (250 g)', 100, '🧄'], ['Hoho / green pepper (3)', 60, '🫑'], ['Mangoes (4)', 200, '🥭'], ['Oranges (6)', 180, '🍊'], ['Watermelon (whole)', 350, '🍉']] },
+  { id: 'BA', name: 'Mkate Moto Bakery', cat: 'Bakery & snacks', sector: 'food', emoji: '🥐', tint: '#E7F7EC', area: 'Eastleigh 1st Avenue', lat: -1.2741, lng: 36.8508,
+    items: [['Chapati (5 pcs)', 150, '🫓'], ['Mandazi (6 pcs)', 120, '🍩'], ['Samosa, beef (5 pcs)', 200, '🥟'], ['Brown bread (400 g)', 70, '🍞'], ['Queen cakes (6 pcs)', 180, '🧁'], ['Birthday cupcakes (12)', 900, '🧁']] },
+  { id: 'DY', name: 'Maziwa Fresh Dairy Bar', cat: 'Dairy & eggs', sector: 'food', emoji: '🥛', tint: '#E7F7EC', area: 'Githurai 45', lat: -1.2033, lng: 36.9128,
+    items: [['Fresh milk (1 L)', 120, '🥛'], ['Mala / fermented milk (500 ml)', 90, '🥛'], ['Yoghurt (500 ml)', 180, '🥣'], ['Eggs (tray of 30)', 480, '🥚'], ['Butter (250 g)', 380, '🧈'], ['Cheese, cheddar (200 g)', 450, '🧀']] },
+  { id: 'VI', name: 'Viungo Spice & Tea Bazaar', cat: 'Spices, tea & coffee', sector: 'food', emoji: '🌶️', tint: '#E7F7EC', area: 'City Market', lat: -1.2832, lng: 36.8195,
+    items: [['Pilau masala (100 g)', 120, '🌶️'], ['Kenyan tea leaves (500 g)', 300, '🍵'], ['Kenyan AA coffee (250 g)', 650, '☕'], ['Honey (500 g jar)', 600, '🍯'], ['Fresh ginger (250 g)', 80, '🫚'], ['Basmati rice (5 kg)', 1300, '🍚']] },
+  { id: 'KH', name: 'Kibanda Hot Meals', cat: 'Hot meals (takeaway)', sector: 'food', emoji: '🍛', tint: '#E7F7EC', area: 'Kenyatta Market', lat: -1.3035, lng: 36.7969,
+    items: [['Beef pilau (plate)', 350, '🍛'], ['Ugali, sukuma & fried fish', 450, '🐟'], ['Chips & quarter chicken', 450, '🍟'], ['Githeri (plate)', 200, '🥘'], ['Nyama choma (½ kg goat)', 700, '🍖']] },
+  { id: 'CL', name: 'Safi Home Cleaning Supplies', cat: 'Cleaning & toiletries', sector: 'home', emoji: '🧼', tint: '#FFF7D6', area: 'Ngara', lat: -1.2730, lng: 36.8270,
+    items: [['Bar soap (800 g)', 220, '🧼'], ['Washing powder (1 kg)', 300, '🫧'], ['Bleach (750 ml)', 180, '🧴'], ['Toilet paper (10 rolls)', 450, '🧻'], ['Dishwashing liquid (750 ml)', 250, '🍽️'], ['Mop & bucket set', 1200, '🪣'], ['Toothpaste (140 g)', 200, '🪥']] },
+  { id: 'MJ', name: 'Maji Safi Water Point', cat: 'Drinking water', sector: 'home', emoji: '💧', tint: '#FFF7D6', area: 'South B', lat: -1.3110, lng: 36.8340,
+    items: [['Purified water refill (20 L)', 200, '💧'], ['New 20 L bottle + water', 900, '🫙'], ['Water dispenser (hot & cold)', 9500, '🚰'], ['Bottled water (12 x 500 ml)', 450, '💧']] },
+  { id: 'SM', name: 'Simu Mpya Phones', cat: 'Phones & accessories', sector: 'tech', emoji: '📲', tint: '#E8F0FF', area: 'Moi Avenue (Kimathi House)', lat: -1.2838, lng: 36.8229,
+    items: [['Budget smartphone (64 GB)', 9500, '📱'], ['Feature phone (kabambe)', 1800, '📞'], ['Memory card (64 GB)', 900, '💾'], ['Smartwatch', 3500, '⌚'], ['Ring light + tripod', 1500, '💡'], ['Laptop bag', 1800, '💼']] },
+  { id: 'UZ', name: 'Uzima Pharmacy Westlands', cat: 'Pharmacy & OTC (non-prescription)', sector: 'health', emoji: '⚕️', tint: '#E6F6F6', area: 'Westlands (Mpaka Rd)', lat: -1.2650, lng: 36.8045,
+    items: [['Cough syrup (100 ml)', 450, '🧴'], ['Antacid tablets', 250, '💊'], ['Vitamin C (effervescent)', 600, '🍊'], ['Hand sanitizer (500 ml)', 350, '🧴'], ['Face masks (box of 50)', 400, '😷'], ['Elastic bandage', 250, '🩹']] },
+  { id: 'TY', name: 'Toto Toys & Play', cat: 'Toys & kids', sector: 'kids', emoji: '🧸', tint: '#EEE9FF', area: 'Garden City Mall', lat: -1.2322, lng: 36.8780,
+    items: [['Remote-control car', 2500, '🏎️'], ['Doll', 1200, '🪆'], ['Building blocks (100 pcs)', 1800, '🧱'], ['Football (size 5)', 1200, '⚽'], ['Jigsaw puzzle', 800, '🧩'], ['Kids bicycle (16")', 7500, '🚲']] },
+];
